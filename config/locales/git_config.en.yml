@@ -1,0 +1,37 @@
+# deploy.yml following the repository (GitConfigDiff): app form, deploy confirm page, deploy refusal.
+en:
+  activerecord:
+    attributes:
+      managed_app:
+        config_path: deploy.yml path in the repository
+        config_from_git: Apply the repository's config on deploy
+    errors:
+      models:
+        managed_app:
+          attributes:
+            config_path:
+              invalid_format: must be a relative path inside the repository ending in .yml or .yaml, like config/deploy.yml
+  audit:
+    details:
+      app:
+        config_from_git: applied the repository's config before deploying %{version} (%{paths})
+  git_config:
+    form:
+      config_path: deploy.yml path in the repository
+      config_path_hint: Relative to the repository root. The destination file is deploy.<destination>.yml in the same directory. The deploy confirm page compares the stored config with the repository's.
+      config_from_git: Apply the repository's config on deploy
+      config_from_git_hint: Before every deploy, the config at the target version's commit replaces the stored one; if it can't be read or doesn't parse, the deploy is refused. Anyone who can push to the repository can then effectively submit deploy.yml.
+    confirm:
+      title: Config changes
+      will_apply: "\"Apply the repository's config on deploy\" is on: this deploy will use the repository's config at the target version."
+      unavailable: "The repository's config can't be read right now: %{reason}"
+      status:
+        same: Same as the stored config
+        changed: Differs in the repository (- stored, + repository)
+        missing_in_repo: Not in the repository at this version
+    flash:
+      fetch_failed: "Couldn't read the repository's config, deploy cancelled: %{reason}"
+      missing: The repository has no %{path} at this version, deploy cancelled.
+      invalid: "The repository's config can't be used, deploy cancelled: %{reason}"
+      not_configured: "Deploying with the repository's config is on, but the app has no Git connection or repository, deploy cancelled."
+      use_deploy_tab: This app deploys with the repository's config, so deploy it from the Deploy tab.

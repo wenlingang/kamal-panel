@@ -18,6 +18,10 @@ class RunActionJob < ApplicationJob
     started = Time.current
 
     return unless (claimed = claim_app(app, log, started))
+    # Checked again at run time: a freeze or pause may have started while the deploy waited in the queue.
+    if log.action_name == "deploy" && (reason = app.deploy_block_reason(locale: I18n.default_locale))
+      return finish_blocked(log, started, reason)
+    end
     return if action.class.requires_lock? && !lock_free?(app, log, started)
 
     # Opened only once the run really starts: an attempt the lock refused never happened, and its
@@ -39,6 +43,8 @@ class RunActionJob < ApplicationJob
                 # Read from the whole output, not the stored digest: the error may be in the part
                 # the digest drops.
                 diagnosis: (FailureDiagnosis.call(result[:output]) unless status.zero?))
+    # Pause first: it is the guardrail, and nothing after it may skip it.
+    pause_after_rollback(app, log) if status.zero?
     finish_deploy_event(event, success: status.zero?)
     follow_maintenance_mode(app, log) if status.zero?
     broadcast_result(log)
@@ -71,6 +77,15 @@ class RunActionJob < ApplicationJob
       end
     end
 
+    # A rollback means the release that was live went wrong: further deploys wait until someone
+    # resumes them, so the next pipeline run doesn't bring the bad version straight back.
+    def pause_after_rollback(app, log)
+      return unless log.action_name == "rollback"
+
+      app.pause_deploys!(user: log.user, reason: I18n.t("guardrails.paused_after_rollback", locale: I18n.default_locale,
+                                                                                            version: log.target_version.presence || "—"))
+    end
+
     def start_deploy_event(app, log, action, started)
       return nil unless action.class.records_deploy_event?
 
@@ -86,7 +101,17 @@ class RunActionJob < ApplicationJob
     def finish_deploy_event(event, success:)
       return if event.nil?
 
-      success ? event.update!(succeeded_at: Time.current) : event.update!(failed_at: Time.current)
+      if success
+        event.update!(succeeded_at: Time.current)
+        begin
+          DeployVerification.watch!(event)
+        rescue StandardError => e
+          # The deploy itself went through; a verification that can't be scheduled must not fail it.
+          Rails.logger.error("[verify] 无法安排发布后验证：#{e.class}: #{e.message}")
+        end
+      else
+        event.update!(failed_at: Time.current)
+      end
     end
 
     def claim_app(app, log, started)

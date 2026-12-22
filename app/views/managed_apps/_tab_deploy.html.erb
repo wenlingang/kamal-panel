@@ -17,6 +17,7 @@
       <p class="callout callout-warn"><%= t(".no_key") %></p>
     <% end %>
 
+    <%= render "app_deploys/approvals", managed_app: managed_app %>
     <%= render "app_deploys/promotion", managed_app: managed_app %>
 
     <% if managed_app.git_configured? %>

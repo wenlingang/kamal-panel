@@ -29,6 +29,7 @@
         <th><%= t(".started") %></th>
         <th><%= t(".finished") %></th>
         <th><%= t(".observation") %></th>
+        <th><%= t(".verification") %></th>
       </tr>
     </thead>
     <tbody>
@@ -61,6 +62,20 @@
               be worked out. The logic is in DeployEvent#observation_delay_text
               (normally the hook report is later than the container being seen by polling, and delay is negative). %>
           <td><%= event.observation_delay_text || t(".unverified") %></td>
+          <td class="deploy-verification">
+            <% if event.verification %>
+              <%= deploy_verification_badge(event) %>
+              <% if event.suspicious? && event.verification_reasons.any? %>
+                <ul class="verification-reasons hint">
+                  <% event.verification_reasons.each do |reason| %>
+                    <li><%= reason %></li>
+                  <% end %>
+                </ul>
+              <% end %>
+            <% else %>
+              —
+            <% end %>
+          </td>
         </tr>
       <% end %>
     </tbody>

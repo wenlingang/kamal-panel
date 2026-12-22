@@ -1,0 +1,96 @@
+# Release guardrails: deploy freezes, the pause after a rollback, and second-person approval.
+en:
+  activerecord:
+    errors:
+      models:
+        deploy_freeze:
+          attributes:
+            ends_at:
+              after_start: must be after the start
+
+  flash:
+    deploy_freeze:
+      added: Deploy freeze set. Deploys from the panel and from CI are refused while it runs; rollback is not affected.
+      ended: Deploy freeze ended.
+    deploy_pause:
+      resumed: Deploys resumed.
+    deploy_approval:
+      requested: Deploys of this app need a second person. Your request is waiting for someone else who may deploy to approve it.
+      rejected: Deploy request rejected.
+      not_approvable: This request has already been decided, or you can't approve it (you can't approve your own request).
+      use_deploy_tab: Deploys of this app need a second person; submit it from the deploy tab.
+      config_changed: The app's config, hooks or secrets changed after this request. Reject it and request the deploy again so the approver sees what will run.
+
+  audit:
+    actions:
+      deploy_freeze:
+        create: Freeze deploys
+        end: End a deploy freeze
+      deploy_pause:
+        resume: Resume deploys
+      deploy_approval:
+        request: Request a deploy
+        approve: Approve a deploy
+        reject: Reject a deploy
+
+  guardrails:
+    paused_after_rollback: Rolled back to %{version}; deploys paused until someone resumes them.
+    blocked:
+      frozen: Deploys are frozen until lifted (%{reason}). Rollback is not affected.
+      frozen_until: Deploys are frozen until %{time} (%{reason}). Rollback is not affected.
+      paused: "Deploys are paused after a rollback: %{reason} Resume them on the app page to deploy again."
+    banner:
+      frozen: Deploys of this app are frozen
+      frozen_all: Deploys of every app are frozen
+      until_html: until %{time}
+      until_lifted: until lifted
+      rollback_allowed: Rollback is still available.
+      freezes_link: Manage freezes
+      paused: Deploys paused after a rollback
+      paused_by_html: "%{name} · %{time}"
+      resume: Resume deploys
+      resume_confirm: Has the problem been dealt with? Resume deploys?
+    approvals:
+      protected: "Protected app: a deploy started in the panel runs only after another person who may deploy approves it."
+      title: Deploys awaiting approval
+      requested_by: Requested by %{name} %{time} ago
+      approve: Approve and deploy
+      approve_confirm: Approve and deploy %{version} now?
+      reject: Reject
+      withdraw: Withdraw
+      own_request: Waiting for someone else
+      submit: Request deploy
+    form:
+      title: Release guardrails
+      require_deploy_approval: Deploys need a second person's approval
+      require_deploy_approval_hint: When on, a deploy started in the panel becomes a request, run only once someone other than the requester who may deploy approves it. Rollback is not affected.
+
+  deploy_freezes:
+    index:
+      title: Deploy freezes
+      add: Freeze deploys
+      hint: While a freeze runs, deploys in the panel are refused, and CI deploys using the panel's pre-deploy hook stop before they start. Rollback is always available.
+      empty: No deploy freezes right now.
+      past: Recently ended
+    new:
+      title: Freeze deploys
+      subtitle: For release freezes, holidays, or while an incident is investigated.
+      app: App
+      starts_at: Starts
+      starts_at_hint: A time in the past starts it now.
+      duration: Lasts
+      until_lifted: Until I end it
+      reason: Reason
+      reason_placeholder: "e.g. end-of-year freeze"
+      submit: Freeze
+      cancel: Cancel
+    table:
+      scope: App
+      window: When
+      reason: Reason
+      by: Set by
+      all_apps: All apps
+      active: Active
+      until_lifted: Until ended
+      end: End now
+      cancel: Cancel

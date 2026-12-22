@@ -1,0 +1,37 @@
+# deploy.yml following the repository (GitConfigDiff): app form, deploy confirm page, deploy refusal.
+zh-CN:
+  activerecord:
+    attributes:
+      managed_app:
+        config_path: 仓库里的 deploy.yml 路径
+        config_from_git: 部署时应用仓库里的配置
+    errors:
+      models:
+        managed_app:
+          attributes:
+            config_path:
+              invalid_format: 只能是仓库内的相对路径，以 .yml 或 .yaml 结尾，形如 config/deploy.yml
+  audit:
+    details:
+      app:
+        config_from_git: 部署 %{version} 前从仓库应用了配置（%{paths}）
+  git_config:
+    form:
+      config_path: 仓库里的 deploy.yml 路径
+      config_path_hint: 相对仓库根目录。destination 配置文件取同目录下的 deploy.<destination>.yml。部署确认页会对比面板里存的配置和仓库里的配置。
+      config_from_git: 部署时应用仓库里的配置
+      config_from_git_hint: 打开后，每次部署前先取目标版本对应提交里的配置，替换面板里存的这份；取不到或解析失败就拒绝部署。能向仓库推送代码的人因此等同于能提交 deploy.yml。
+    confirm:
+      title: 配置变化
+      will_apply: 已打开"部署时应用仓库里的配置"：部署时会改用仓库在目标版本上的配置。
+      unavailable: 暂时读不到仓库里的配置：%{reason}
+      status:
+        same: 与面板里存的一致
+        changed: 仓库里的版本不同（- 面板，+ 仓库）
+        missing_in_repo: 仓库在这个版本里没有这个文件
+    flash:
+      fetch_failed: 没能读取仓库里的配置，已取消部署：%{reason}
+      missing: 仓库在这个版本里没有 %{path}，已取消部署。
+      invalid: 仓库里的配置不能用，已取消部署：%{reason}
+      not_configured: 已开启部署时使用仓库配置，但应用没有设置 Git 连接或仓库，已取消部署。
+      use_deploy_tab: 这个应用部署时使用仓库配置，请在发布页部署。

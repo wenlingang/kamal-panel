@@ -32,8 +32,23 @@ class AppDeploysController < ApplicationController
   end
 
   def create
-    action = Actions::Deploy.new(@managed_app, target_version: params[:version].to_s.strip)
-    action.validate!
+    version = params[:version].to_s.strip
+    Actions::Deploy.new(@managed_app, target_version: version).validate!
+
+    # Freezes and a pause after rollback are checked before anything is audited or changed: a
+    # refused deploy never happened.
+    if (reason = @managed_app.deploy_block_reason)
+      return redirect_to deploy_tab, alert: reason
+    end
+    # A protected app takes the repository's config when the deploy is approved, not now.
+    return request_approval(version) if @managed_app.require_deploy_approval?
+
+    if (alert = RepoConfigAdoption.call(@managed_app, version, user: Current.user))
+      return redirect_to deploy_tab, alert:
+    end
+
+    # Built after the config may have changed: the hosts come from the config being deployed.
+    action = Actions::Deploy.new(@managed_app, target_version: version)
 
     log = AuditLog.start!(user: Current.user, managed_app: @managed_app, action_name: "deploy",
                           target_version: action.target_version, hosts: action.affected_hosts)
@@ -55,6 +70,16 @@ class AppDeploysController < ApplicationController
     end
 
     def deploy_tab = managed_app_path(@managed_app, tab: "deploy")
+
+    # A protected app's deploy waits on the deploy tab for someone else to approve it
+    # (DeployApprovalsController); nothing runs yet.
+    def request_approval(version)
+      approval = @managed_app.deploy_approvals.create!(user: Current.user, target_version: version,
+                                                       config_digest: @managed_app.deploy_config_digest)
+      AuditLog.record_access!(user: Current.user, action_name: "deploy_approval.request", managed_app: @managed_app,
+                              detail: approval.target_version)
+      redirect_to deploy_tab, notice: t("flash.deploy_approval.requested")
+    end
 
     # A Git platform outage degrades the list to "type a version", it doesn't break the tab.
     def load_rows

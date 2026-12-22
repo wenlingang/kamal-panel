@@ -14,7 +14,8 @@ class ApplicationController < ActionController::Base
     GitConnection => GitConnectionPolicy,
     AlertRule => AlertRulePolicy,
     NotificationChannel => NotificationChannelPolicy,
-    BackupDestination => BackupDestinationPolicy
+    BackupDestination => BackupDestinationPolicy,
+    DeployFreeze => DeployFreezePolicy
   }.freeze
 
   class_attribute :authorization_rules, default: [], instance_writer: false

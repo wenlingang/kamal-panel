@@ -4,6 +4,9 @@
     <p class="page-sub"><%= t(".subtitle") %></p>
   </div>
   <div class="head-actions">
+    <% if Current.user.admin? %>
+      <%= link_to t("deploy_freezes.index.title"), deploy_freezes_path, class: "btn" %>
+    <% end %>
     <% if @deployable_ids.any? %>
       <%= link_to new_deploy_path, class: "btn-primary" do %>
         <%= icon_tag("rocket", size: :sm) %><span><%= t(".new") %></span>

@@ -60,5 +60,23 @@ class ManagedAppsControllerTest < ActionDispatch::IntegrationTest
     assert_nil app.ssh_credential, "the credential binding must not be changed by a non-admin"
   end
 
+  # Applying the repository's config hands deploy.yml to whoever can push there: admin only.
+  test "only admins can turn on config from Git or move config_path" do
+    app = editable_app
+    AppMembership.create!(user: users(:three), managed_app: app)
+    sign_in_as users(:three)
+
+    patch managed_app_path(app), params: { managed_app: { config_from_git: "1", config_path: "x/deploy.yml" } }
+    app.reload
+    assert_not app.config_from_git?
+    assert_equal "config/deploy.yml", app.config_path
+
+    sign_in_as users(:two)
+    patch managed_app_path(app), params: { managed_app: { config_from_git: "1", config_path: "x/deploy.yml" } }
+    app.reload
+    assert app.config_from_git?
+    assert_equal "x/deploy.yml", app.config_path
+  end
+
   # ---- Deactivating and activating (branch app-deactivate) ------------------------------------
 end
