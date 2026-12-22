@@ -1,0 +1,54 @@
+zh-CN:
+  layouts:
+    application:
+      api_tokens: API 令牌（MCP）
+  api_tokens:
+    index:
+      title: API 令牌
+      subtitle: 个人令牌，让 MCP 客户端（Claude Code、Cursor）以你的身份只读查看面板。
+      created_once: 现在复制这个令牌，之后不会再显示。
+      claude_code_hint: 在 Claude Code 里添加：
+      mcp_switch: MCP 端点
+      mcp_on: MCP 已开启，下面的令牌可以通过 /mcp 读取面板。
+      mcp_off: MCP 已关闭，开启前 /mcp 对所有人返回 404。
+      mcp_off_ask_admin: 本面板的 MCP 还没开启，需要管理员开启；现在创建的令牌在开启后即可使用。
+      enable: 开启
+      disable: 关闭
+      new_token: 新建令牌
+      name: 名称
+      name_placeholder: 例如：笔记本上的 Claude Code
+      expires_in: 有效期
+      days:
+        one: "%{count} 天"
+        other: "%{count} 天"
+      read_only_hint: 只读：应用、状态、部署记录、日志、告警和指标，范围与你的角色在页面上能看到的一致；不包含任何密钥和 deploy.yml。
+      create: 创建令牌
+      mine: 我的令牌
+      others: 其他成员的令牌
+      none: 暂无令牌。
+      user: 成员
+      state: 状态
+      expires_at: 过期时间
+      last_used: 最近使用
+      revoke: 吊销
+      revoke_confirm: 吊销「%{name}」？使用它的客户端会立即失效。
+      states:
+        active: 有效
+        expired: 已过期
+        revoked: 已吊销
+    create:
+      invalid: 请填写令牌名称（不超过 50 个字）。
+    destroy:
+      revoked: 已吊销令牌「%{name}」。
+  mcp_settings:
+    update:
+      enabled: 已开启 MCP。
+      disabled: 已关闭 MCP。
+  audit:
+    actions:
+      mcp:
+        enable: 开启 MCP
+        disable: 关闭 MCP
+      api_token:
+        create: 创建 API 令牌
+        revoke: 吊销 API 令牌

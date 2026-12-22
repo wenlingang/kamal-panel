@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_16_130000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_22_120000) do
   create_table "alert_events", force: :cascade do |t|
     t.integer "alert_rule_id", null: false
     t.datetime "created_at", null: false
@@ -67,6 +67,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_16_130000) do
     t.index ["managed_app_id"], name: "index_alert_silences_on_managed_app_id"
     t.index ["starts_at", "ends_at"], name: "index_alert_silences_on_starts_at_and_ends_at"
     t.index ["user_id"], name: "index_alert_silences_on_user_id"
+  end
+
+  create_table "api_tokens", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.datetime "expires_at", null: false
+    t.datetime "last_used_at"
+    t.string "last_used_ip"
+    t.string "name", null: false
+    t.datetime "revoked_at"
+    t.string "scope", default: "read", null: false
+    t.string "token_digest", null: false
+    t.datetime "updated_at", null: false
+    t.integer "user_id", null: false
+    t.index ["token_digest"], name: "index_api_tokens_on_token_digest", unique: true
+    t.index ["user_id"], name: "index_api_tokens_on_user_id"
   end
 
   create_table "app_memberships", force: :cascade do |t|
@@ -268,6 +283,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_16_130000) do
   create_table "instance_settings", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.text "license_text"
+    t.boolean "mcp_enabled", default: false, null: false
     t.datetime "updated_at", null: false
   end
 
@@ -402,6 +418,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_16_130000) do
   add_foreign_key "alert_rules", "managed_apps"
   add_foreign_key "alert_silences", "managed_apps"
   add_foreign_key "alert_silences", "users"
+  add_foreign_key "api_tokens", "users"
   add_foreign_key "app_memberships", "managed_apps"
   add_foreign_key "app_memberships", "users"
   add_foreign_key "audit_logs", "managed_apps"

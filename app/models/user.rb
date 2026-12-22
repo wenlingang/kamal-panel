@@ -4,6 +4,7 @@ class User < ApplicationRecord
   has_secure_password
   has_many :sessions, dependent: :destroy
   has_many :app_memberships, dependent: :destroy
+  has_many :api_tokens, dependent: :destroy
   has_many :managed_apps, through: :app_memberships
 
   normalizes :email_address, with: ->(e) { e.strip.downcase }
@@ -43,8 +44,13 @@ class User < ApplicationRecord
     transaction do
       update!(deactivated_at: Time.current)
       sessions.destroy_all
+      revoke_api_tokens!
     end
   end
 
   def reactivate! = update!(deactivated_at: nil)
+
+  # Deactivation and password changes end every way in, MCP tokens included: reactivating someone
+  # must not bring old tokens back.
+  def revoke_api_tokens! = api_tokens.unrevoked.update_all(revoked_at: Time.current)
 end

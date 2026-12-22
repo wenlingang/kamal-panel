@@ -96,6 +96,27 @@ Background jobs run in three workers by kind (`config/queue.yml`), each sized by
 variable: `JOB_THREADS` (collection, 3 by default), `ACTION_THREADS` (kamal actions, 2; each runs a
 ~100–150 MB kamal process) and `ALERT_THREADS` (alerting, 1).
 
+### MCP (read-only, off by default)
+
+AI clients such as Claude Code and Cursor can read the panel over MCP: apps and their status,
+recent deploys and action output, container logs, alerts, host metrics and the needs-attention list.
+Everything is read-only and limited to what the token owner's role sees in the UI; deploy.yml,
+secrets, hooks, credentials and tokens are never returned. Log lines and command output come from
+your apps and are passed through as-is.
+
+1. An admin turns it on under the account menu → API tokens (MCP). While off, `/mcp` answers 404.
+2. Each member creates a personal token there (`kpm_…`, shown once, 30–365 days, revocable; an
+   admin can revoke anyone's). Deactivating a member cuts their tokens off at once.
+3. Add it to the client:
+
+   ```sh
+   claude mcp add --transport http kamal-panel https://panel.example.com/mcp \
+     --header "Authorization: Bearer kpm_..."
+   ```
+
+   Cursor: `.cursor/mcp.json` → `{"mcpServers": {"kamal-panel": {"url": "https://panel.example.com/mcp", "headers": {"Authorization": "Bearer kpm_..."}}}}`.
+   Keep that file out of Git.
+
 ## Development
 
 ```sh

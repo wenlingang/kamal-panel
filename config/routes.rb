@@ -59,6 +59,12 @@ Rails.application.routes.draw do
   namespace :api do
     resources :deploys, only: [ :create ]
   end
+  # MCP (Streamable HTTP, stateless subset): POST only. Off unless an admin enables it.
+  post "mcp" => "api/mcp#handle", as: :mcp
+  get "mcp" => "api/mcp#stream"
+  # Personal API tokens for MCP (one's own; admins see and revoke everyone's) and the MCP switch.
+  resources :api_tokens, only: [ :index, :create, :destroy ], path: "account/tokens"
+  resource :mcp_setting, only: [ :update ], path: "settings/mcp"
   resources :audit_logs, only: [ :index ]
   # Recent deploys across apps; new picks the app to deploy.
   resources :deploys, only: [ :index, :new ]

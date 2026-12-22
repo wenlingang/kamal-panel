@@ -1,0 +1,44 @@
+<section class="section">
+  <div class="section-head">
+    <h2><%= heading %></h2>
+  </div>
+  <div class="panel panel-flush">
+    <% if tokens.empty? %>
+      <p class="empty-hint"><%= t("api_tokens.index.none") %></p>
+    <% else %>
+      <table>
+        <thead>
+          <tr>
+            <th><%= t("api_tokens.index.name") %></th>
+            <% if show_user %><th><%= t("api_tokens.index.user") %></th><% end %>
+            <th><%= t("api_tokens.index.state") %></th>
+            <th><%= t("api_tokens.index.expires_at") %></th>
+            <th><%= t("api_tokens.index.last_used") %></th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% tokens.each do |token| %>
+            <tr>
+              <td><%= token.name %></td>
+              <% if show_user %><td><%= token.user.display_name %></td><% end %>
+              <td><%= t("api_tokens.index.states.#{token.revoked? ? 'revoked' : (token.expired? ? 'expired' : 'active')}") %></td>
+              <td><%= l(token.expires_at, format: :panel) %></td>
+              <td><%= token.last_used_at ? "#{l(token.last_used_at, format: :panel)} · #{token.last_used_ip}" : "—" %></td>
+              <td>
+                <% if token.active? %>
+                  <div class="row-actions">
+                    <%= button_to t("api_tokens.index.revoke"), api_token_path(token), method: :delete,
+                                  class: "btn-quiet btn-danger",
+                                  form: { data: { turbo_confirm: t("api_tokens.index.revoke_confirm", name: token.name),
+                                                  confirm_danger: true } } %>
+                  </div>
+                <% end %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    <% end %>
+  </div>
+</section>

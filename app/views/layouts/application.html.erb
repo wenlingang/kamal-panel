@@ -110,6 +110,9 @@
                   <%= link_to edit_account_password_path, class: "account-item" do %>
                     <%= icon_tag("key-round", size: :sm) %><span><%= t(".change_password") %></span>
                   <% end %>
+                  <%= link_to api_tokens_path, class: "account-item" do %>
+                    <%= icon_tag("plug", size: :sm) %><span><%= t(".api_tokens") %></span>
+                  <% end %>
                   <%= button_to session_path, method: :delete, class: "account-item", form_class: "account-item-form" do %>
                     <%= icon_tag("log-out", size: :sm) %><span><%= t(".sign_out") %></span>
                   <% end %>
