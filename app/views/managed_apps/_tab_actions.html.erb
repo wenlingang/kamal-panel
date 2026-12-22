@@ -23,7 +23,7 @@
   <% else %>
     <% lock = lock_state_for(managed_app) %>
     <%# Without an SSH key there is no lock to read: render the final state and skip the request. %>
-    <%= turbo_frame_tag :lock_and_actions, src: (managed_app_lock_path(managed_app) unless lock[:state] == :no_key),
+    <%= turbo_frame_tag :lock_and_actions, src: (managed_app_lock_path(managed_app, rollback: params[:rollback].presence) unless lock[:state] == :no_key),
                         target: "_top" do %>
       <%= render "managed_apps/actions_panel", managed_app: managed_app, lock: lock %>
     <% end %>

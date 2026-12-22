@@ -15,7 +15,9 @@ Kamal's own commands and does **not** replace Kamal — images are still built b
 > Anyone who can submit a `deploy.yml` to it can run arbitrary Ruby on its host, so only
 > trusted admins should be able to add applications. The panel also reaches out: Git provider
 > tokens (commits, CI status), registry probing, and notification webhooks — credentials only
-> admins manage. Read the
+> admins manage. Turning on "apply the repository's config" for an app means anyone who can
+> push to that repository's deployed branches or tags gets the same power as submitting a
+> `deploy.yml`. Read the
 > [security posture](https://wenlingang.github.io/kamal-panel-site/docs/#security) before you deploy it anywhere.
 
 ## Try it

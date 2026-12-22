@@ -98,6 +98,8 @@
 
 <%= render "managed_apps/firing_alerts", managed_app: @managed_app %>
 <%= render "managed_apps/deploy_alerts", managed_app: @managed_app %>
+<%= render "app_deploys/guardrails", managed_app: @managed_app %>
+<%= render "managed_apps/deploy_verification", managed_app: @managed_app %>
 
 <%# Server-rendered tabs: plain links with ?tab=, so every tab has an address and works without JS.
     Logs is left out for people who may not read this app's logs. %>

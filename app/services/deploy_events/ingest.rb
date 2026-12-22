@@ -51,6 +51,7 @@ module DeployEvents
 
         if (open = open_attempt)
           open.update!(succeeded_at: Time.current, **carried_attributes)
+          DeployVerification.watch!(open)
           return { event: open, changed: true }
         end
 
@@ -59,7 +60,9 @@ module DeployEvents
         end
 
         # the report from pre was lost (or the pre-deploy hook was never configured at all).
-        { event: create(succeeded_at: Time.current), changed: true }
+        event = create(succeeded_at: Time.current)
+        DeployVerification.watch!(event)
+        { event:, changed: true }
       end
 
       def open_attempt

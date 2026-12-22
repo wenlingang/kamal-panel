@@ -27,6 +27,13 @@ module DeploysHelper
     not_run: [ "unreachable", "circle-alert" ]
   }.freeze
 
+  VERIFICATION_BADGES = {
+    "watching" => [ "unknown", "loader-circle" ],
+    "healthy" => [ "ok", "circle-check" ],
+    "suspicious" => [ "drift", "triangle-alert" ],
+    "superseded" => [ "unknown", "circle-help" ]
+  }.freeze
+
   # A full sha reads as noise in a table; the short form is what people say out loud. The full
   # value stays in the title.
   def display_version(version)
@@ -74,6 +81,19 @@ module DeploysHelper
   def deploy_result_badge(result)
     tier, icon = RESULT_BADGES.fetch(result.to_sym)
     deploy_badge(tier, icon, t("deploys.results.#{result}"))
+  end
+
+  # Post-deploy verification verdict; the reasons sit in the hover title.
+  def deploy_verification_badge(event)
+    tier, icon = VERIFICATION_BADGES.fetch(event.verification)
+    title = if event.verification == "watching"
+      t("deploy_verification.watching_hint", minutes: DeployVerification.window.in_minutes.round)
+    else
+      event.verification_reasons.join("\n").presence
+    end
+    tag.span(class: "status-badge status-#{tier}", title:) do
+      icon_tag(icon, size: :sm) + t("deploy_verification.states.#{event.verification}")
+    end
   end
 
   def live_badge = deploy_badge("ok", "zap", t("deploys.live"))

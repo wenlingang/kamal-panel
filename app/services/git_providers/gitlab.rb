@@ -64,6 +64,13 @@ module GitProviders
       end
     end
 
+    # The files API wants the whole path as one encoded segment, like the project path.
+    def file_content(path, ref:)
+      cached("file", ref, path) do
+        unless_missing { decoded_content(get_json("#{project_path}/repository/files/#{segment(path)}", ref: ref)) }
+      end
+    end
+
     def commit_url(sha) = "#{repo_web_url}/-/commit/#{segment(sha)}"
     def tag_url(name) = "#{repo_web_url}/-/tags/#{segment(name)}"
     def compare_url(from, to) = "#{repo_web_url}/-/compare/#{segment(from)}...#{segment(to)}"

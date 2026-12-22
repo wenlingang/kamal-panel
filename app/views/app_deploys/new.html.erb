@@ -8,6 +8,8 @@
   </div>
 </div>
 
+<%= render "app_deploys/guardrails", managed_app: @managed_app %>
+
 <section class="section">
   <% if @promoted_from %>
     <p class="callout promotion-note">
@@ -111,11 +113,37 @@
   <p class="hint"><%= link_to t(".compare_link"), preview.compare_url, target: "_blank", rel: "noopener noreferrer" %></p>
 <% end %>
 
+<% if (config_diff = preview.config_diff) %>
+  <section class="section config-diff">
+    <div class="section-head">
+      <h2><%= t("git_config.confirm.title") %></h2>
+    </div>
+    <% if @managed_app.config_from_git? %>
+      <p class="callout config-from-git-note"><%= icon_tag("info", size: :sm) %> <%= t("git_config.confirm.will_apply") %></p>
+    <% end %>
+    <div class="panel">
+      <% if config_diff.error %>
+        <p class="hint"><%= t("git_config.confirm.unavailable", reason: config_diff.error.message) %></p>
+      <% else %>
+        <% config_diff.files.each do |file| %>
+          <div class="config-diff-file">
+            <p><code><%= file.path %></code> <span class="hint"><%= t("git_config.confirm.status.#{file.status}") %></span></p>
+            <% if file.lines.any? %>
+              <pre class="diff"><% file.lines.each do |line| %><span class="<%= { "+" => "diff-add", "-" => "diff-del", "@" => "diff-hunk" }[line[0]] %>"><%= line %></span>
+<% end %></pre>
+            <% end %>
+          </div>
+        <% end %>
+      <% end %>
+    </div>
+  </section>
+<% end %>
+
 <div class="form-actions">
   <%= button_to managed_app_deploy_path(@managed_app), method: :post, params: { version: @version },
                 class: "btn-primary", disabled: @managed_app.ssh_credential.nil?,
                 title: (t(".no_key") if @managed_app.ssh_credential.nil?) do %>
-    <%= icon_tag("rocket", size: :sm) %><span><%= t(".submit") %></span>
+    <%= icon_tag("rocket", size: :sm) %><span><%= @managed_app.require_deploy_approval? ? t("guardrails.approvals.submit") : t(".submit") %></span>
   <% end %>
   <%= link_to t(".cancel"), managed_app_path(@managed_app, tab: "deploy"), class: "btn" %>
 </div>

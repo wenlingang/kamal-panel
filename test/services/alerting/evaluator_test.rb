@@ -132,6 +132,38 @@ class Alerting::EvaluatorTest < ActiveSupport::TestCase
     assert_equal 2, AlertEvent.where(alert_rule: rule).count, "a failure after a success is news again"
   end
 
+  test "a deploy judged suspicious notifies once with the reasons and the version to roll back to" do
+    rule = AlertRule.create!(name: "发布可疑", condition: "deploy_suspicious", for_minutes: 0,
+                             notification_channels: [ @channel ], created_at: @start - 1.hour)
+    DeployEvent.create!(managed_app: @app, version: "good001", source: "panel", started_at: @start - 2.hours,
+                        succeeded_at: @start - 2.hours, created_at: @start - 2.hours)
+    suspicious = DeployEvent.create!(managed_app: @app, version: "bad0002", source: "panel", started_at: @start - 15.minutes,
+                                     succeeded_at: @start - 14.minutes, verification: "suspicious", verified_at: @start - 1.minute,
+                                     verification_notes: [ { "key" => "unhealthy", "args" => { "host" => "127.0.0.1" } } ])
+
+    travel_to(@start) do
+      Alerting::Evaluator.call(now: @start)
+      Alerting::Evaluator.call(now: @start + 30.seconds)
+    end
+
+    event = AlertEvent.find_by!(alert_rule: rule)
+    assert_predicate event, :firing?
+    assert_equal 1, deliveries("firing")
+    body = Notifiers::Message.for_event(event, "firing").body
+    assert_includes body, "bad0002"
+    assert_includes body, "127.0.0.1"
+    assert_includes body, "good001"
+
+    travel_to(@start + 20.minutes) do
+      DeployEvent.create!(managed_app: @app, version: "good001", source: "panel", started_at: @start + 5.minutes,
+                          succeeded_at: @start + 6.minutes, verification: "healthy", verified_at: @start + 16.minutes)
+      Alerting::Evaluator.call(now: @start + 20.minutes)
+    end
+    assert_predicate event.reload, :resolved?
+    assert_equal 1, deliveries("resolved")
+    assert_equal "suspicious", suspicious.reload.verification
+  end
+
   test "a failed backup alerts once per run of failures and says when backups work again" do
     rule = AlertRule.create!(name: "备份失败", condition: "backup_failed", for_minutes: 0, notification_channels: [ @channel ],
                             created_at: @start - 1.hour)
