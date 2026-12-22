@@ -13,6 +13,9 @@ class ManagedApp < ApplicationRecord
   has_many :host_metrics, dependent: :delete_all
   has_many :backup_plans, dependent: :destroy
   has_many :backup_runs, dependent: :destroy
+  has_many :deploy_freezes, dependent: :destroy
+  has_many :deploy_approvals, dependent: :destroy
+  belongs_to :deploys_paused_by, class_name: "User", optional: true
 
   scope :active, -> { where(deactivated_at: nil) }
 
@@ -39,6 +42,8 @@ class ManagedApp < ApplicationRecord
   validates :repository, format: { with: %r{\A(?:(?!\.+/)[\w.-]+/)+(?!\.+\z)[\w.-]+\z}, message: :invalid_format },
                          allow_blank: true
   validates :repository, presence: true, if: :git_connection
+  # Where deploy.yml lives in the repository: a relative .yml path, no segment made of dots alone.
+  validates :config_path, format: { with: %r{\A(?:(?!\.+/)[\w.-]+/)*[\w-][\w.-]*\.ya?ml\z}, message: :invalid_format }
   validates :git_branch, format: { with: %r{\A[\w.][\w./-]*\z}, message: :invalid_format }, allow_blank: true
 
   # All call sites of run_hook in Kamal 2.12.0 (lib/kamal/cli/**).
@@ -89,6 +94,16 @@ class ManagedApp < ApplicationRecord
 
   def git_client = (git_connection.client_for(repository) if git_configured?)
 
+  # Kamal's own naming: config/deploy.yml + destination "production" -> config/deploy.production.yml.
+  def destination_config_path
+    return nil if destination.blank?
+
+    ext = File.extname(config_path)
+    name = "#{File.basename(config_path, ext)}.#{destination}#{ext}"
+    dir = File.dirname(config_path)
+    dir == "." ? name : "#{dir}/#{name}"
+  end
+
   # The image tag CI would have pushed for this commit / tag.
   def version_for(sha: nil, tag: nil)
     case version_format
@@ -101,6 +116,40 @@ class ManagedApp < ApplicationRecord
   def reject_hook!(message)
     update_columns(last_hook_rejection: message.to_s.truncate(500),
                    last_hook_rejection_at: Time.current)
+  end
+
+  def deploys_paused? = deploys_paused_at.present?
+
+  # Called after a successful rollback: the version just rolled away from shouldn't come back with
+  # the next pipeline run before someone has looked at what went wrong.
+  def pause_deploys!(user:, reason:)
+    update_columns(deploys_paused_at: Time.current, deploys_paused_reason: reason.to_s.truncate(255),
+                   deploys_paused_by_id: user&.id)
+  end
+
+  def resume_deploys!
+    update_columns(deploys_paused_at: nil, deploys_paused_reason: nil, deploys_paused_by_id: nil)
+  end
+
+  # Why a version-changing deploy of this app is refused right now, or nil when it is allowed.
+  # Checked by the panel's deploy paths and by GET /api/deploy_gate (the pre-deploy hook).
+  # Everything besides the version that decides what a deploy does. With config_from_git the
+  # deploy.yml itself comes from the repository at the version, so the source (which repository,
+  # which file) is bound instead of the stored copy.
+  def deploy_config_digest
+    parts = [ destination, kamal_hooks, kamal_secrets, config_from_git?, git_connection_id, repository, config_path ]
+    parts += [ config_yaml, destination_config_yaml ] unless config_from_git? && git_configured?
+    Digest::SHA256.hexdigest(parts.map(&:to_s).to_json)
+  end
+
+  def deploy_block_reason(locale: I18n.locale, now: Time.current)
+    if (freeze = DeployFreeze.active_for(self, now))
+      key = freeze.ends_at ? "guardrails.blocked.frozen_until" : "guardrails.blocked.frozen"
+      I18n.t(key, locale:, reason: freeze.reason.presence || "—",
+                  time: freeze.ends_at&.strftime("%Y-%m-%d %H:%M"))
+    elsif deploys_paused?
+      I18n.t("guardrails.blocked.paused", locale:, reason: deploys_paused_reason.presence || "—")
+    end
   end
 
   def self.hook_token_digest_for(token)

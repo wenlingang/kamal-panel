@@ -1,0 +1,29 @@
+<%# Why deploys of this app are refused right now: an active freeze, or a pause after rollback (with the
+    "resume" button for people who may deploy). Rollback is never refused, and the banners say so.
+    locals: managed_app %>
+<% freeze = DeployFreeze.active_for(managed_app) %>
+<% if freeze %>
+  <div class="callout callout-warn deploy-freeze-banner" role="alert">
+    <%= icon_tag("lock", size: :sm) %>
+    <strong><%= freeze.global? ? t("guardrails.banner.frozen_all") : t("guardrails.banner.frozen") %></strong>
+    <%= freeze.ends_at ? t("guardrails.banner.until_html", time: timestamp(freeze.ends_at)) : t("guardrails.banner.until_lifted") %>
+    <% if freeze.reason.present? %>—— <%= freeze.reason %><% end %>
+    <span class="hint"><%= t("guardrails.banner.rollback_allowed") %></span>
+    <% if Current.user&.admin? %><%= link_to t("guardrails.banner.freezes_link"), deploy_freezes_path %><% end %>
+  </div>
+<% end %>
+<% if managed_app.deploys_paused? %>
+  <div class="callout callout-warn deploy-pause-banner" role="alert">
+    <%= icon_tag("circle-alert", size: :sm) %>
+    <strong><%= t("guardrails.banner.paused") %></strong>
+    <%= managed_app.deploys_paused_reason %>
+    <span class="hint">
+      <%= t("guardrails.banner.paused_by_html", time: timestamp(managed_app.deploys_paused_at),
+                                            name: managed_app.deploys_paused_by&.display_name || "—") %>
+    </span>
+    <% if Current.user && policy_for(managed_app).act? %>
+      <%= button_to t("guardrails.banner.resume"), managed_app_deploy_pause_path(managed_app), method: :delete, class: "btn",
+                    form: { data: { turbo_confirm: t("guardrails.banner.resume_confirm") } } %>
+    <% end %>
+  </div>
+<% end %>

@@ -6,6 +6,9 @@ class ManagedAppsController < ApplicationController
   # Where the source lives and how CI tags images: anyone who may edit the app may set these. Which
   # Git connection (token) it reads through is an admin choice, like credentials.
   GIT_FIELDS = %i[ repository git_branch version_format ].freeze
+  # Admin only (same check as credentials): applying the repository's config lets whoever can push
+  # to it submit deploy.yml, which runs code on the panel host.
+  GIT_CONFIG_FIELDS = %i[ config_path config_from_git ].freeze
 
   authorize :create_app, on: ManagedApp, only: %i[ new create ]
 
@@ -98,13 +101,16 @@ class ManagedAppsController < ApplicationController
       params.expect(managed_app: [ :name, :config_yaml, :destination, :destination_config_yaml,
                                    :kamal_secrets, :kamal_hooks,
                                    :ssh_credential_id, :registry_credential_id,
-                                   :git_connection_id, :public_status, :public_name, *GIT_FIELDS ])
+                                   :git_connection_id, :public_status, :public_name, *GIT_FIELDS,
+                                   *GIT_CONFIG_FIELDS, :require_deploy_approval ])
     end
 
     def update_params
       permitted = [ :name, :config_yaml, :destination_config_yaml, :kamal_secrets, :kamal_hooks,
                     :public_status, :public_name, *GIT_FIELDS ]
-      permitted += [ :ssh_credential_id, :registry_credential_id, :git_connection_id ] if assign_credentials?
+      permitted += [ :ssh_credential_id, :registry_credential_id, :git_connection_id, *GIT_CONFIG_FIELDS ] if assign_credentials?
+      # A second person for deploys is an admin decision: the developer it constrains can't lift it.
+      permitted << :require_deploy_approval if Current.user.admin?
 
       params.expect(managed_app: permitted)
     end

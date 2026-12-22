@@ -13,7 +13,8 @@
 > **面板的安全级别，等于它所管理的每一台服务器的安全级别。**
 > 任何能向面板提交 `deploy.yml` 的人，都能在面板所在的主机上运行任意 Ruby 代码，所以只能让可信的
 > admin 添加应用。面板还会主动连外部：用 Git 平台 token 读提交与 CI 状态、探测镜像仓库、向通知
-> Webhook 发送告警——这些凭据同样只由 admin 管理。部署到任何地方之前，先读[安全边界](https://wenlingang.github.io/kamal-panel-site/zh-CN/docs/#security)。
+> Webhook 发送告警——这些凭据同样只由 admin 管理。给应用打开"部署时应用仓库里的配置"后，任何能向该
+> 仓库被部署的分支或 tag 推送代码的人，都拥有与提交 `deploy.yml` 相同的权力。部署到任何地方之前，先读[安全边界](https://wenlingang.github.io/kamal-panel-site/zh-CN/docs/#security)。
 
 ## 快速试用
 

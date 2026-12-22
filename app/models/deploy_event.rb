@@ -13,9 +13,15 @@ class DeployEvent < ApplicationRecord
   # can't supply performer / command, and never sees a failed deploy.
   # panel: started from the panel itself (RunActionJob), the one source that sees failures too.
   SOURCES = %w[hook inferred panel].freeze
+  # Post-deploy verification (DeployVerification): nil = never watched (failed, inferred, older rows).
+  VERIFICATIONS = %w[watching healthy suspicious superseded].freeze
+
+  # Reasons behind a verdict, as [{ "key" => ..., "args" => {...} }], rendered in the reader's locale.
+  serialize :verification_notes, coder: JSON
 
   validates :version, presence: true
   validates :source, inclusion: { in: SOURCES }
+  validates :verification, inclusion: { in: VERIFICATIONS }, allow_nil: true
 
   scope :recent_first, -> { order(created_at: :desc) }
   # A failed attempt is history, not a claim that anything is (or should be) running.
@@ -34,6 +40,22 @@ class DeployEvent < ApplicationRecord
   end
 
   def finished_at = failed_at || succeeded_at
+
+  def suspicious? = verification == "suspicious"
+
+  def verification_reasons(locale: I18n.locale)
+    Array(verification_notes).map do |note|
+      I18n.t("deploy_verification.reasons.#{note['key']}", **note["args"].to_h.symbolize_keys, locale:)
+    end
+  end
+
+  # The version to go back to: the last earlier deploy of a different version that succeeded,
+  # else the first rollback candidate whose containers are still on every host.
+  def rollback_version
+    managed_app.deploy_events.not_failed.where.not(succeeded_at: nil).where.not(version:)
+               .where(created_at: ...created_at).recent_first.pick(:version) ||
+      RollbackCandidates.new(managed_app).list.find { |candidate| candidate[:available] }&.dig(:version)
+  end
 
   # The panel itself confirmed this version is running — not the same as "the report says it
   # succeeded".

@@ -26,6 +26,8 @@ class AuditLog < ApplicationRecord
     backup_destination.create backup_destination.update backup_destination.rotate backup_destination.delete
     backup_plan.create backup_plan.update backup_plan.delete backup.run backup.download
     alert_silence.create alert_silence.end
+    deploy_freeze.create deploy_freeze.end deploy_pause.resume
+    deploy_approval.request deploy_approval.approve deploy_approval.reject
   ].freeze
 
   # Deploy action names are defined by the closed action set itself and are not re-copied here.

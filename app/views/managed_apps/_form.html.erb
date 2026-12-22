@@ -91,6 +91,24 @@
                         ManagedApp::VERSION_FORMATS.map { |format| [ t(".version_formats.#{format}"), format ] } %>
         <p class="hint"><%= t(".version_format_hint") %></p>
       </div>
+
+      <%# Admin only: applying the repository's config hands deploy.yml (which runs code on the panel host)
+          to whoever can push to the repository. %>
+      <%= allowed_to(:assign_credentials, managed_app) do %>
+        <div>
+          <%= form.label :config_path, t("git_config.form.config_path") %>
+          <%= form.text_field :config_path, autocomplete: "off", spellcheck: false, autocapitalize: "off",
+                                            placeholder: "config/deploy.yml" %>
+          <p class="hint"><%= t("git_config.form.config_path_hint") %></p>
+        </div>
+        <div>
+          <label class="check-row">
+            <%= form.check_box :config_from_git %>
+            <span><%= t("git_config.form.config_from_git") %></span>
+          </label>
+          <p class="hint"><%= t("git_config.form.config_from_git_hint") %></p>
+        </div>
+      <% end %>
     </div>
   </section>
 
@@ -142,6 +160,21 @@
       </div>
     </div>
   </section>
+
+  <% if Current.user.admin? %>
+    <section class="section" id="guardrails">
+      <h2><%= t("guardrails.form.title") %></h2>
+      <div class="panel">
+        <div>
+          <label class="check-row">
+            <%= form.check_box :require_deploy_approval %>
+            <span><%= t("guardrails.form.require_deploy_approval") %></span>
+          </label>
+          <p class="hint"><%= t("guardrails.form.require_deploy_approval_hint") %></p>
+        </div>
+      </div>
+    </section>
+  <% end %>
 
   <section class="section">
     <h2><%= t("status_pages.form.title") %></h2>

@@ -1,0 +1,33 @@
+# Post-deploy verification: the verdict on a succeeded deploy once its watch window is over.
+en:
+  deploy_verification:
+    states:
+      watching: Watching
+      healthy: Healthy
+      suspicious: Suspicious
+      superseded: Superseded by a later deploy
+    watching_hint: Watched for %{minutes} minutes after it succeeded, then judged from the collected status, alerts and resource usage.
+    reasons:
+      no_observations: No status had been collected by the end of the window, so the new version could not be confirmed running.
+      unreachable: Host %{host} could not be reached, so the new version could not be confirmed running.
+      version_missing: "Host %{host} runs no container of this version (running: %{versions})."
+      unhealthy: A container of this version on host %{host} fails its health check.
+      unstable: "%{count} collection rounds in the window saw this version's containers restarting, stopped or unhealthy (%{hosts})."
+      alert: "Alert \"%{rule}\" fired in the window: %{message}"
+      cpu_jump: Average app container CPU went from %{before}% before the deploy to %{after}%.
+      memory_jump: Average app container memory went from %{before} MiB before the deploy to %{after} MiB.
+  alert_events:
+    recovered:
+      deploy_suspicious: A later deploy was verified healthy.
+    messages:
+      deploy_suspicious: "Version %{version} deployed, but looks suspicious after its watch window: %{reasons} Roll back to: %{previous}."
+  alert_rules:
+    conditions:
+      deploy_suspicious: Suspicious after deploy
+  managed_apps:
+    deploy_history:
+      verification: Verification
+    deploy_verification:
+      title: The latest deploy (%{version}) doesn't look healthy
+      rollback: Roll back to %{version}
+      no_rollback: No earlier version to roll back to was found.

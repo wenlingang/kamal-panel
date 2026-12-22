@@ -1,0 +1,33 @@
+# Post-deploy verification: the verdict on a succeeded deploy once its watch window is over.
+zh-CN:
+  deploy_verification:
+    states:
+      watching: 观察中
+      healthy: 健康
+      suspicious: 可疑
+      superseded: 已被后续部署取代
+    watching_hint: 发布成功后观察 %{minutes} 分钟，再根据采集到的状态、告警和资源用量给出结论。
+    reasons:
+      no_observations: 观察期结束时还没有任何采集数据，无法确认新版本在运行。
+      unreachable: 主机 %{host} 连不上，无法确认新版本在运行。
+      version_missing: 主机 %{host} 上没有运行中的该版本容器（正在运行：%{versions}）。
+      unhealthy: 主机 %{host} 上该版本的容器健康检查失败。
+      unstable: 观察期内有 %{count} 轮采集看到该版本的容器在重启、已停止或不健康（%{hosts}）。
+      alert: 观察期内告警「%{rule}」触发：%{message}
+      cpu_jump: 应用容器平均 CPU 从发布前的 %{before}% 升到 %{after}%。
+      memory_jump: 应用容器平均内存从发布前的 %{before} MiB 升到 %{after} MiB。
+  alert_events:
+    recovered:
+      deploy_suspicious: 之后的一次发布已验证健康。
+    messages:
+      deploy_suspicious: 版本 %{version} 发布成功，但观察期后判定可疑：%{reasons} 可回滚到：%{previous}。
+  alert_rules:
+    conditions:
+      deploy_suspicious: 发布后验证可疑
+  managed_apps:
+    deploy_history:
+      verification: 发布后验证
+    deploy_verification:
+      title: 最近一次发布（%{version}）看起来不健康
+      rollback: 回滚到 %{version}
+      no_rollback: 没有找到可回滚的旧版本。

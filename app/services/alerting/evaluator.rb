@@ -119,6 +119,7 @@ module Alerting
       def failures(rule, apps, since)
         case rule.condition
         when "deploy_failed" then deploy_failures(apps, since)
+        when "deploy_suspicious" then suspicious_deploys(apps, since)
         when "backup_failed" then backup_failures(apps, since)
         else action_failures(apps, since)
         end
@@ -154,6 +155,17 @@ module Alerting
         end
 
         (failed + unfinished).reject { |failure| deploy_succeeded_since?(failure[:app_id], failure[:at]) }
+      end
+
+      # Deploys that succeeded but looked wrong once their watch window was over (DeployVerification).
+      # A later deploy already replaced the release, so an old verdict isn't sent any more.
+      def suspicious_deploys(apps, since)
+        DeployEvent.where(managed_app: apps, verification: "suspicious").where(verified_at: since..).map do |event|
+          { key: "deploy_verify:#{event.id}", app_id: event.managed_app_id, at: event.verified_at,
+            message_key: "deploy_suspicious",
+            args: { version: event.version, previous: event.rollback_version || "—",
+                    reasons: event.verification_reasons(locale: I18n.default_locale).join("; ") } }
+        end.reject { |suspicious| deploy_succeeded_since?(suspicious[:app_id], suspicious[:at]) }
       end
 
       # Deploys and rollbacks are left to deploy_failed rules (they record a DeployEvent), so one
@@ -200,7 +212,7 @@ module Alerting
       # action; a failed restart doesn't hide a failed reboot).
       def failure_streak_open?(rule, failure)
         open = AlertEvent.firing.where(alert_rule: rule, managed_app_id: failure[:app_id]).where.not(dedupe_key: nil)
-        return open.exists? if rule.condition == "deploy_failed"
+        return open.exists? if %w[deploy_failed deploy_suspicious].include?(rule.condition)
 
         detail = rule.condition == "backup_failed" ? "accessory" : "action_name"
         open.any? { |event| event.message_args[detail] == failure[:args][detail.to_sym] }
@@ -210,6 +222,7 @@ module Alerting
         args = event.message_args
         case rule.condition
         when "deploy_failed" then deploy_succeeded_since?(event.managed_app_id, event.started_at)
+        when "deploy_suspicious" then deploy_verified_healthy_since?(event.managed_app_id, event.started_at)
         when "backup_failed" then backup_succeeded_since?(event.managed_app_id, args["accessory"], event.started_at)
         else action_succeeded_since?(event.managed_app_id, args["action_name"], event.started_at)
         end
@@ -222,6 +235,11 @@ module Alerting
 
       def deploy_succeeded_since?(app_id, time)
         DeployEvent.where(managed_app_id: app_id).not_failed.where("succeeded_at > ?", time).exists?
+      end
+
+      # A suspicious release ends when a later one is verified healthy (a rollback included).
+      def deploy_verified_healthy_since?(app_id, time)
+        DeployEvent.where(managed_app_id: app_id, verification: "healthy").where("verified_at > ?", time).exists?
       end
 
       def action_succeeded_since?(app_id, action_name, time)

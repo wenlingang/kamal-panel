@@ -37,6 +37,13 @@ Rails.application.routes.draw do
     # means a real SSH, and running that synchronously in the detail page would drag the whole page
     # past 3 seconds (see the comment on that frame in show).
     resource :lock, only: [ :show ]
+    # Release guardrails: resuming deploys paused by a rollback, and deciding a protected app's
+    # pending deploy.
+    resource :deploy_pause, only: [ :destroy ]
+    resources :deploy_approvals, only: [] do
+      post :approve, on: :member
+      post :reject, on: :member
+    end
     # Manually trigger one collection. A [read] action: takes no deploy lock, writes no audit,
     # usable by all three roles (it only brings forward a collection that would happen automatically
     # anyway).
@@ -58,9 +65,13 @@ Rails.application.routes.draw do
   # ActionController::API (no CSRF, no cookies, no allow_browser).
   namespace :api do
     resources :deploys, only: [ :create ]
+    # The pre-deploy hook asks here whether deploys are allowed (freeze / paused after rollback).
+    get "deploy_gate" => "deploy_gates#show", as: :deploy_gate
   end
   resources :audit_logs, only: [ :index ]
   # Recent deploys across apps; new picks the app to deploy.
+  # Deploy freezes: admin-only windows when deploys are refused; destroy ends one early.
+  resources :deploy_freezes, only: [ :index, :new, :create, :destroy ], path: "deploys/freezes"
   resources :deploys, only: [ :index, :new ]
   # Centralized logs: the page (form + empty frame) and the frame body, which does the SSH work and
   # also serves follow mode's increments. Conditions are query parameters so a URL can be shared.
