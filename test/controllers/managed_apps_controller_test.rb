@@ -60,6 +60,25 @@ class ManagedAppsControllerTest < ActionDispatch::IntegrationTest
     assert_nil app.ssh_credential, "the credential binding must not be changed by a non-admin"
   end
 
+  # The edit form never shows secrets/hooks (write-only), so their textareas always submit blank.
+  # Saving an unrelated change must not erase them; only the explicit clear checkbox does.
+  test "a blank write-only field keeps the saved value, the clear checkbox erases it" do
+    app = editable_app(kamal_secrets: "RAILS_MASTER_KEY=abc", kamal_hooks: { "pre-deploy" => "#!/bin/sh" }.to_json)
+
+    patch managed_app_path(app), params: { managed_app: { name: "blog-renamed", kamal_secrets: "", kamal_hooks: "" } }
+    app.reload
+    assert_equal "blog-renamed", app.name
+    assert_equal "RAILS_MASTER_KEY=abc", app.kamal_secrets
+    assert_equal({ "pre-deploy" => "#!/bin/sh" }, app.kamal_hooks_scripts)
+    assert_equal [ "name" ], AuditLog.where(action_name: "app.update").last.detail_args["fields"]
+
+    patch managed_app_path(app), params: { managed_app: { kamal_secrets: "", kamal_hooks: "" },
+                                           clear_kamal_secrets: "1", clear_kamal_hooks: "1" }
+    app.reload
+    assert_nil app.kamal_secrets
+    assert_nil app.kamal_hooks
+  end
+
   # Applying the repository's config hands deploy.yml to whoever can push there: admin only.
   test "only admins can turn on config from Git or move config_path" do
     app = editable_app

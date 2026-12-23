@@ -33,11 +33,15 @@ class RegistryProbe
     # registry.server at another host would hand that host the password. An unpinned or mismatched
     # credential probes anonymously, which at worst turns the answer into :unknown (advisory only).
     credential = managed_app.registry_credential
-    @password = credential.value if credential && pinned_to_host?(credential.server)
+    @credential_pinned = credential.present? && pinned_to_host?(credential.server)
+    @password = credential.value if @credential_pinned
     @credential_stamp = managed_app.registry_credential&.updated_at.to_i
   end
 
   attr_reader :host, :image
+
+  # Whether the app's registry credential was registered for the registry deploy.yml points at.
+  def credential_pinned? = @credential_pinned
 
   # => :present | :missing | :unknown
   def status(version)

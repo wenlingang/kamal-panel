@@ -18,6 +18,12 @@ class PasswordsController < ApplicationController
   end
 
   def update
+    # has_secure_password ignores an empty password, so a blank submit would report success (and
+    # sign everyone out) without changing anything.
+    if params[:password].blank?
+      return redirect_to edit_password_path(params[:token]), alert: t("flash.password.blank")
+    end
+
     if @user.update(params.permit(:password, :password_confirmation))
       @user.sessions.destroy_all
       @user.revoke_api_tokens!

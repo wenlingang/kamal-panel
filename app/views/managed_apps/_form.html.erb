@@ -147,6 +147,13 @@
         <% end %>
         <%= text_area_tag "managed_app[kamal_secrets]", nil, rows: 6, autocomplete: "off", spellcheck: false,
                           autocapitalize: "off", placeholder: t(".kamal_secrets_placeholder") %>
+        <% unless new_record %>
+          <p class="hint"><%= t(".write_only_keep_hint") %></p>
+          <label class="check-row">
+            <%= check_box_tag "clear_kamal_secrets", "1", false %>
+            <span><%= t(".clear_kamal_secrets") %></span>
+          </label>
+        <% end %>
       </div>
 
       <div>
@@ -157,6 +164,13 @@
         <% end %>
         <%= text_area_tag "managed_app[kamal_hooks]", nil, rows: 6, autocomplete: "off", spellcheck: false,
                           autocapitalize: "off", placeholder: t(".kamal_hooks_placeholder") %>
+        <% unless new_record %>
+          <p class="hint"><%= t(".write_only_keep_hint") %></p>
+          <label class="check-row">
+            <%= check_box_tag "clear_kamal_hooks", "1", false %>
+            <span><%= t(".clear_kamal_hooks") %></span>
+          </label>
+        <% end %>
       </div>
     </div>
   </section>
