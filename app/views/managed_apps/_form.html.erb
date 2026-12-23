@@ -7,6 +7,7 @@
       new_record   when true, render the destination input and onboarding-time hints such as "consequences of leaving it blank";
                    when false, destination is read-only (existing observations and deploy events were all recorded under the old
                    destination, and changing it would turn history into something misleading). %>
+<% can_configure = policy_for(managed_app).configure? %>
 <%= form_with model: managed_app do |form| %>
   <% if managed_app.errors.any? %>
     <ul class="errors">
@@ -14,6 +15,10 @@
         <li><%= message %></li>
       <% end %>
     </ul>
+  <% end %>
+
+  <% unless can_configure %>
+    <p class="callout"><%= t(".member_readonly_notice") %></p>
   <% end %>
 
   <section class="section">
@@ -40,17 +45,30 @@
   <section class="section">
     <h2><%= t(".config_section") %></h2>
     <div class="panel">
-      <div>
-        <%= form.label :config_yaml, t(".config_yaml") %>
-        <%= form.text_area :config_yaml, rows: 20, spellcheck: false, autocapitalize: "off",
-                                          placeholder: t(".config_yaml_placeholder") %>
-      </div>
+      <% if can_configure %>
+        <div>
+          <%= form.label :config_yaml, t(".config_yaml") %>
+          <%= form.text_area :config_yaml, rows: 20, spellcheck: false, autocapitalize: "off",
+                                            placeholder: t(".config_yaml_placeholder") %>
+        </div>
 
-      <div>
-        <%= form.label :destination_config_yaml, t(".destination_config_yaml") %>
-        <p class="hint"><%= t(".destination_config_hint") %></p>
-        <%= form.text_area :destination_config_yaml, rows: 10, spellcheck: false, autocapitalize: "off" %>
-      </div>
+        <div>
+          <%= form.label :destination_config_yaml, t(".destination_config_yaml") %>
+          <p class="hint"><%= t(".destination_config_hint") %></p>
+          <%= form.text_area :destination_config_yaml, rows: 10, spellcheck: false, autocapitalize: "off" %>
+        </div>
+      <% else %>
+        <div>
+          <%= form.label :config_yaml, t(".config_yaml") %>
+          <pre class="mono"><%= managed_app.config_yaml %></pre>
+        </div>
+        <% if managed_app.destination_config_yaml.present? %>
+          <div>
+            <%= form.label :destination_config_yaml, t(".destination_config_yaml") %>
+            <pre class="mono"><%= managed_app.destination_config_yaml %></pre>
+          </div>
+        <% end %>
+      <% end %>
     </div>
   </section>
 
@@ -73,10 +91,15 @@
       <% end %>
 
       <div>
-        <%= form.label :repository, t(".repository") %>
-        <%= form.text_field :repository, autocomplete: "off", spellcheck: false, autocapitalize: "off",
-                                         placeholder: "acme/shop" %>
-        <p class="hint"><%= t(".repository_hint") %></p>
+        <% if can_configure %>
+          <%= form.label :repository, t(".repository") %>
+          <%= form.text_field :repository, autocomplete: "off", spellcheck: false, autocapitalize: "off",
+                                           placeholder: "acme/shop" %>
+          <p class="hint"><%= t(".repository_hint") %></p>
+        <% else %>
+          <%= form.label :repository, t(".repository") %>
+          <p><%= managed_app.repository.presence || placeholder(t(".destination_none")) %></p>
+        <% end %>
       </div>
 
       <div>
@@ -139,39 +162,43 @@
         </div>
       <% end %>
 
-      <div>
-        <%= label_tag "managed_app_kamal_secrets", t(".kamal_secrets") %>
-        <p class="hint"><%= t(".kamal_secrets_hint") %> <%= t(".write_only_hint") %></p>
-        <% if new_record %>
-          <p class="hint hint-consequence"><%= t(".kamal_secrets_blank_warning") %></p>
-        <% end %>
-        <%= text_area_tag "managed_app[kamal_secrets]", nil, rows: 6, autocomplete: "off", spellcheck: false,
-                          autocapitalize: "off", placeholder: t(".kamal_secrets_placeholder") %>
-        <% unless new_record %>
-          <p class="hint"><%= t(".write_only_keep_hint") %></p>
-          <label class="check-row">
-            <%= check_box_tag "clear_kamal_secrets", "1", false %>
-            <span><%= t(".clear_kamal_secrets") %></span>
-          </label>
-        <% end %>
-      </div>
+      <% if can_configure %>
+        <div>
+          <%= label_tag "managed_app_kamal_secrets", t(".kamal_secrets") %>
+          <p class="hint"><%= t(".kamal_secrets_hint") %> <%= t(".write_only_hint") %></p>
+          <% if new_record %>
+            <p class="hint hint-consequence"><%= t(".kamal_secrets_blank_warning") %></p>
+          <% end %>
+          <%= text_area_tag "managed_app[kamal_secrets]", nil, rows: 6, autocomplete: "off", spellcheck: false,
+                            autocapitalize: "off", placeholder: t(".kamal_secrets_placeholder") %>
+          <% unless new_record %>
+            <p class="hint"><%= t(".write_only_keep_hint") %></p>
+            <label class="check-row">
+              <%= check_box_tag "clear_kamal_secrets", "1", false %>
+              <span><%= t(".clear_kamal_secrets") %></span>
+            </label>
+          <% end %>
+        </div>
 
-      <div>
-        <%= label_tag "managed_app_kamal_hooks", t(".kamal_hooks") %>
-        <p class="hint"><%= t(".kamal_hooks_hint") %> <%= t(".write_only_hint") %></p>
-        <% if new_record %>
-          <p class="hint hint-consequence"><%= t(".kamal_hooks_blank_warning") %></p>
-        <% end %>
-        <%= text_area_tag "managed_app[kamal_hooks]", nil, rows: 6, autocomplete: "off", spellcheck: false,
-                          autocapitalize: "off", placeholder: t(".kamal_hooks_placeholder") %>
-        <% unless new_record %>
-          <p class="hint"><%= t(".write_only_keep_hint") %></p>
-          <label class="check-row">
-            <%= check_box_tag "clear_kamal_hooks", "1", false %>
-            <span><%= t(".clear_kamal_hooks") %></span>
-          </label>
-        <% end %>
-      </div>
+        <div>
+          <%= label_tag "managed_app_kamal_hooks", t(".kamal_hooks") %>
+          <p class="hint"><%= t(".kamal_hooks_hint") %> <%= t(".write_only_hint") %></p>
+          <% if new_record %>
+            <p class="hint hint-consequence"><%= t(".kamal_hooks_blank_warning") %></p>
+          <% end %>
+          <%= text_area_tag "managed_app[kamal_hooks]", nil, rows: 6, autocomplete: "off", spellcheck: false,
+                            autocapitalize: "off", placeholder: t(".kamal_hooks_placeholder") %>
+          <% unless new_record %>
+            <p class="hint"><%= t(".write_only_keep_hint") %></p>
+            <label class="check-row">
+              <%= check_box_tag "clear_kamal_hooks", "1", false %>
+              <span><%= t(".clear_kamal_hooks") %></span>
+            </label>
+          <% end %>
+        </div>
+      <% else %>
+        <p class="hint"><%= t(".secrets_hooks_admin_only") %></p>
+      <% end %>
     </div>
   </section>
 
@@ -190,6 +217,7 @@
     </section>
   <% end %>
 
+  <% if can_configure %>
   <section class="section">
     <h2><%= t("status_pages.form.title") %></h2>
     <div class="panel">
@@ -207,6 +235,7 @@
       </div>
     </div>
   </section>
+  <% end %>
 
   <div class="form-actions">
     <%= form.submit submit_label, class: "btn-primary" %>

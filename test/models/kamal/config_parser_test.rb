@@ -39,6 +39,17 @@ class Kamal::ConfigParserTest < ActiveSupport::TestCase
     assert_equal "registry.example.com", parsed.registry_server
   end
 
+  test "the parse subprocess does not see the panel's secrets in its environment" do
+    ENV["KAMAL_PANEL_TEST_SECRET"] = "leaked"
+    yaml = simple_yaml.sub(/^service: .*$/, "service: blog<%= ENV['KAMAL_PANEL_TEST_SECRET'] %>")
+
+    parsed = Kamal::ConfigParser.call(yaml:, destination: "production")
+
+    assert_equal "blog", parsed.service
+  ensure
+    ENV.delete("KAMAL_PANEL_TEST_SECRET")
+  end
+
   test "invalid YAML raises ParseError instead of crashing" do
     error = assert_raises(Kamal::ConfigParser::ParseError) do
       Kamal::ConfigParser.call(yaml: "这不是合法的 deploy 配置")
