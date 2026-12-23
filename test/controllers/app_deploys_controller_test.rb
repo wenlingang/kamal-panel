@@ -143,6 +143,33 @@ class AppDeploysControllerTest < ActionDispatch::IntegrationTest
     assert_equal "approved", DeployApproval.sole.status
   end
 
+  test "with config from Git on, a member's deploy only adopts a changed config that is on the default branch" do
+    @managed_app.update!(config_from_git: true)
+    stored = @managed_app.config_yaml
+    developer = users(:three)
+    @managed_app.members << developer
+    sign_in_as developer
+    config_routes = { "GET #{CONTENTS}/deploy.yml?ref=#{NEW}" => contents(repo_config),
+                      "GET #{CONTENTS}/deploy.production.yml?ref=#{NEW}" => [ 404 ],
+                      "GET #{API}" => [ 200, { default_branch: "main" } ] }
+
+    stub_http(config_routes.merge("GET #{API}/compare/main...#{NEW}" => [ 200, { commits: [], total_commits: 2, behind_by: 0 } ])) do
+      assert_no_enqueued_jobs(only: RunActionJob) do
+        post managed_app_deploy_path(@managed_app), params: { version: NEW }
+      end
+    end
+    assert_equal I18n.t("git_config.flash.not_on_default_branch"), flash[:alert]
+    assert_equal stored, @managed_app.reload.config_yaml
+
+    Rails.cache.clear
+    stub_http(config_routes.merge("GET #{API}/compare/main...#{NEW}" => [ 200, { commits: [], total_commits: 0, behind_by: 3 } ])) do
+      assert_enqueued_with(job: RunActionJob) do
+        post managed_app_deploy_path(@managed_app), params: { version: NEW }
+      end
+    end
+    assert_includes @managed_app.reload.config_yaml, "bin/jobs --verbose"
+  end
+
   test "with config from Git on, a fetch failure or a missing file refuses the deploy" do
     @managed_app.update!(config_from_git: true)
     stored = @managed_app.config_yaml

@@ -23,6 +23,7 @@ class RepoConfigAdoption
       return I18n.t("git_config.flash.missing", path: diff.files.find { |f| f.status == :missing_in_repo }.path)
     end
     return nil unless diff.changed?
+    return I18n.t("git_config.flash.not_on_default_branch") unless user&.admin? || on_default_branch?
 
     changed = diff.files.reject { |file| file.status == :same }.map(&:path)
     if managed_app.update(config_yaml: diff.repo_config_yaml, destination_config_yaml: diff.repo_destination_config_yaml)
@@ -39,4 +40,14 @@ class RepoConfigAdoption
 
   private
     attr_reader :managed_app, :version, :user
+
+    # Members can't edit deploy.yml in the panel (ManagedAppPolicy#configure?); their way to change
+    # it is getting it merged. Any other ref (a feature branch, a fork's pull request head) could
+    # carry ERB nobody reviewed, and adopting it runs that on the panel host.
+    def on_default_branch?
+      client = managed_app.git_client
+      client.compare(client.default_branch, version)[:total].zero?
+    rescue GitProviders::Error
+      false
+    end
 end

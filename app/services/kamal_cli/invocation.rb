@@ -25,6 +25,7 @@ module KamalCli
     ENV_ALLOWLIST = %w[
       PATH HOME LANG LC_ALL LC_CTYPE TZ TMPDIR
       GEM_HOME GEM_PATH BUNDLE_GEMFILE RUBYOPT RUBYLIB
+      BUNDLE_PATH BUNDLE_WITHOUT BUNDLE_DEPLOYMENT BUNDLE_APP_CONFIG
     ].freeze
 
     def initialize(managed_app, timeout: DEFAULT_TIMEOUT)
@@ -115,8 +116,8 @@ module KamalCli
         env = managed_app.parsed_config.registry_password_env
         @registry_secret_line =
           if credential && env.present?
-            # Same pin as RegistryProbe: deploy.yml is editable by app members, the credential is
-            # bound by an admin. Pointing registry.server elsewhere would make `kamal deploy` run
+            # Same pin as RegistryProbe: deploy.yml can come from the repository (config from Git),
+            # the credential is bound by an admin. Pointing registry.server elsewhere would make `kamal deploy` run
             # `docker login <that host>` with the password. A credential without a recorded server
             # can't be pinned and keeps working as before.
             if credential.server.present? && !RegistryProbe.new(managed_app).credential_pinned?

@@ -35,3 +35,4 @@ zh-CN:
       invalid: 仓库里的配置不能用，已取消部署：%{reason}
       not_configured: 已开启部署时使用仓库配置，但应用没有设置 Git 连接或仓库，已取消部署。
       use_deploy_tab: 这个应用部署时使用仓库配置，请在发布页部署。
+      not_on_default_branch: 这个版本的 deploy.yml 和面板里的不同，而且还没合进仓库默认分支，已取消部署。请先合进默认分支，或请管理员部署。
