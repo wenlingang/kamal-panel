@@ -33,6 +33,14 @@ class Api::DeploysControllerTest < ActionDispatch::IntegrationTest
     assert_equal 0, DeployEvent.count
   end
 
+  test "rejects the token of a deactivated app" do
+    @managed_app.deactivate!
+    post_report
+
+    assert_response :unauthorized
+    assert_equal 0, DeployEvent.count
+  end
+
   test "rejects an invalid version with 422" do
     post_report(version: "a; rm -rf /")
 

@@ -273,6 +273,9 @@ zh-CN:
       kamal_hooks: .kamal/hooks 脚本内容（可选，JSON）
       kamal_hooks_blank_warning: 留空时这些 hook 不会执行：部署照常进行，面板也不会提示 hook 被跳过。
       write_only_hint: 保存后不再显示，只能整体替换。
+      write_only_keep_hint: 留空保存不会改动已保存的内容。
+      clear_kamal_secrets: 清空已保存的 .kamal/secrets
+      clear_kamal_hooks: 清空已保存的 .kamal/hooks
       kamal_hooks_hint: 项目里 .kamal/hooks/ 下的脚本，写成一个 JSON 对象：键是 hook 名（pre-deploy、post-deploy、pre-connect 等），值是脚本全文。
       cancel: 取消
       config_yaml_placeholder: |-

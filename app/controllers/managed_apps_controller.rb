@@ -9,6 +9,9 @@ class ManagedAppsController < ApplicationController
   # Admin only (same check as credentials): applying the repository's config lets whoever can push
   # to it submit deploy.yml, which runs code on the panel host.
   GIT_CONFIG_FIELDS = %i[ config_path config_from_git ].freeze
+  # Write-only: the edit form never shows them, so a blank submit means "keep", not "erase". Erasing
+  # takes the explicit clear_<field> checkbox.
+  WRITE_ONLY_FIELDS = %i[ kamal_secrets kamal_hooks ].freeze
 
   authorize :create_app, on: ManagedApp, only: %i[ new create ]
 
@@ -112,7 +115,17 @@ class ManagedAppsController < ApplicationController
       # A second person for deploys is an admin decision: the developer it constrains can't lift it.
       permitted << :require_deploy_approval if Current.user.admin?
 
-      params.expect(managed_app: permitted)
+      @update_params ||= params.expect(managed_app: permitted).tap do |attrs|
+        WRITE_ONLY_FIELDS.each do |field|
+          next if attrs[field].present?
+
+          if params["clear_#{field}"] == "1"
+            attrs[field] = nil
+          else
+            attrs.delete(field)
+          end
+        end
+      end
     end
 
     def assign_credentials?

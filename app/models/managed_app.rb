@@ -159,7 +159,9 @@ class ManagedApp < ApplicationRecord
   def self.find_by_hook_token(token)
     return nil if token.blank?
 
-    find_by(hook_token_digest: hook_token_digest_for(token))
+    # A deactivated app has released its credentials; a leaked token of it must not keep writing
+    # deploy events or answering the deploy gate.
+    active.find_by(hook_token_digest: hook_token_digest_for(token))
   end
 
   def parsed_config

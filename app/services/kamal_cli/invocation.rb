@@ -111,9 +111,19 @@ module KamalCli
       def registry_secret_line
         return @registry_secret_line if defined?(@registry_secret_line)
 
+        credential = managed_app.registry_credential
+        env = managed_app.parsed_config.registry_password_env
         @registry_secret_line =
-          if managed_app.registry_credential && (env = managed_app.parsed_config.registry_password_env).present?
-            "#{env}='#{managed_app.registry_credential.value}'"
+          if credential && env.present?
+            # Same pin as RegistryProbe: deploy.yml is editable by app members, the credential is
+            # bound by an admin. Pointing registry.server elsewhere would make `kamal deploy` run
+            # `docker login <that host>` with the password. A credential without a recorded server
+            # can't be pinned and keeps working as before.
+            if credential.server.present? && !RegistryProbe.new(managed_app).credential_pinned?
+              raise ArgumentError, "registry 凭据登记的地址（#{credential.server}）与 deploy.yml 的 registry.server 不一致，已拒绝把密码交给它"
+            end
+
+            "#{env}='#{credential.value}'"
           end
       end
 
