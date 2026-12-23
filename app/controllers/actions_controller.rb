@@ -17,6 +17,20 @@ class ActionsController < ApplicationController
     action = action_class.new(app, target_version: params[:version].presence, target: params[:target].presence)
     action.validate!
 
+    # Guardrails apply to deploying only: rollback stays available as the way out. A protected app's
+    # deploy goes through the deploy tab, where it waits for a second person.
+    # `app boot --version` with a version that isn't running is a deploy in all but name.
+    if action_class == Actions::Deploy || boots_other_version?(action_class, app)
+      if (reason = app.deploy_block_reason)
+        return redirect_to actions_tab(app), alert: reason
+      end
+      return redirect_to actions_tab(app), alert: t("flash.deploy_approval.use_deploy_tab") if app.require_deploy_approval?
+    end
+    # The deploy tab is where the repository's config is adopted; deploying from here would use the stale copy.
+    if action_class == Actions::Deploy && app.config_from_git?
+      return redirect_to actions_tab(app), alert: t("git_config.flash.use_deploy_tab")
+    end
+
     log = AuditLog.start!(user: Current.user, managed_app: app,
                           action_name: params[:name], target_version: params[:version],
                           target: action.target, hosts: action.affected_hosts)
@@ -50,4 +64,9 @@ class ActionsController < ApplicationController
     # A refused action sends people back to the tab they submitted from, where the form and the
     # flash explaining the refusal sit together.
     def actions_tab(app) = managed_app_path(app, tab: "actions")
+
+    def boots_other_version?(action_class, app)
+      action_class == Actions::Restart && params[:version].present? &&
+        ManagedAppStatus.new(app).versions.exclude?(params[:version])
+    end
 end

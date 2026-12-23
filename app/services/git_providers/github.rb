@@ -49,12 +49,22 @@ module GitProviders
       end
     end
 
+    # The contents API answers a directory with an array; only a file (a Hash) has content.
+    def file_content(path, ref:)
+      cached("file", ref, path) do
+        unless_missing { decoded_content(get_json("#{repo_path}/contents/#{path_segments(path)}", ref: ref)) }
+      end
+    end
+
     def commit_url(sha) = "#{repo_web_url}/commit/#{segment(sha)}"
     def tag_url(name) = "#{repo_web_url}/releases/tag/#{segment(name)}"
     def compare_url(from, to) = "#{repo_web_url}/compare/#{segment(from)}...#{segment(to)}"
 
     private
       def repo_path = "/repos/#{repository}"
+
+      # Slashes stay: the contents API takes the path as path segments.
+      def path_segments(path) = path.to_s.split("/").map { |part| segment(part) }.join("/")
 
       def auth_headers = { "Authorization" => "Bearer #{token}", "X-GitHub-Api-Version" => "2022-11-28" }
 

@@ -126,7 +126,8 @@
             <strong><%= t("managed_apps.actions_panel.rollback.step_version") %></strong>
             <% candidates.each do |c| %>
               <label class="<%= "unavailable" unless c[:available] %>">
-                <%= form.radio_button :version, c[:version], disabled: !c[:available] %>
+                <%= form.radio_button :version, c[:version], disabled: !c[:available],
+                                      checked: c[:available] && c[:version] == params[:rollback] %>
                 <%= c[:version] %>
                 <% unless c[:available] %>
                   <small>—— <%= c[:reason] %></small>

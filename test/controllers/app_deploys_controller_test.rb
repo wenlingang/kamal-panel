@@ -92,4 +92,128 @@ class AppDeploysControllerTest < ActionDispatch::IntegrationTest
     get new_managed_app_deploy_path(@managed_app, version: "abc1234", from: staging.id)
     assert_select ".promotion-note", text: /blog-staging/
   end
+
+  # ---- deploy.yml following Git ---------------------------------------------------------------
+
+  CONTENTS = "https://api.github.com/repos/acme/blog/contents/config".freeze
+
+  def contents(text) = [ 200, { content: Base64.encode64(text) } ]
+
+  def repo_config = @managed_app.config_yaml.sub("cmd: bin/jobs", "cmd: bin/jobs --verbose")
+
+  test "with config from Git on, the repository's config at the version is saved and audited before the deploy" do
+    @managed_app.update!(config_from_git: true)
+    sign_in_as users(:two)
+
+    stub_http("GET #{CONTENTS}/deploy.yml?ref=#{NEW}" => contents(repo_config),
+              "GET #{CONTENTS}/deploy.production.yml?ref=#{NEW}" => [ 404 ]) do
+      assert_enqueued_with(job: RunActionJob) do
+        post managed_app_deploy_path(@managed_app), params: { version: NEW }
+      end
+    end
+
+    assert_includes @managed_app.reload.config_yaml, "bin/jobs --verbose"
+    applied = AuditLog.where(action_name: "app.update").last
+    assert_equal "app.config_from_git", applied.detail_key
+    assert_equal NEW, applied.detail_args["version"]
+    assert_equal "deploy", AuditLog.last.action_name
+  end
+
+  test "with config from Git on, a protected app takes the repository's config when approved, not when requested" do
+    @managed_app.update!(config_from_git: true, require_deploy_approval: true)
+    developer = users(:three)
+    @managed_app.members << developer
+    sign_in_as developer
+
+    stub_http({}) do |calls|
+      post managed_app_deploy_path(@managed_app), params: { version: NEW }
+      assert_empty calls
+    end
+    assert_not_includes @managed_app.reload.config_yaml, "bin/jobs --verbose"
+
+    sign_out
+    sign_in_as users(:two)
+    stub_http("GET #{CONTENTS}/deploy.yml?ref=#{NEW}" => contents(repo_config),
+              "GET #{CONTENTS}/deploy.production.yml?ref=#{NEW}" => [ 404 ]) do
+      assert_enqueued_with(job: RunActionJob) do
+        post approve_managed_app_deploy_approval_path(@managed_app, DeployApproval.sole)
+      end
+    end
+    assert_includes @managed_app.reload.config_yaml, "bin/jobs --verbose"
+    assert_equal "approved", DeployApproval.sole.status
+  end
+
+  test "with config from Git on, a fetch failure or a missing file refuses the deploy" do
+    @managed_app.update!(config_from_git: true)
+    stored = @managed_app.config_yaml
+    sign_in_as users(:two)
+
+    [ [ 500 ], [ 404 ] ].each do |answer|
+      Rails.cache.clear
+      stub_http("GET #{CONTENTS}/deploy.yml?ref=#{NEW}" => answer,
+                "GET #{CONTENTS}/deploy.production.yml?ref=#{NEW}" => [ 404 ]) do
+        assert_no_difference -> { AuditLog.count } do
+          assert_no_enqueued_jobs(only: RunActionJob) do
+            post managed_app_deploy_path(@managed_app), params: { version: NEW }
+          end
+        end
+      end
+      assert_redirected_to managed_app_path(@managed_app, tab: "deploy")
+      assert flash[:alert].present?
+    end
+    assert_equal stored, @managed_app.reload.config_yaml
+  end
+
+  test "with config from Git on but the Git connection gone, the deploy is refused" do
+    @managed_app.update_columns(config_from_git: true, git_connection_id: nil)
+    sign_in_as users(:two)
+
+    assert_no_enqueued_jobs(only: RunActionJob) do
+      post managed_app_deploy_path(@managed_app), params: { version: NEW }
+    end
+    assert_equal I18n.t("git_config.flash.not_configured"), flash[:alert]
+  end
+
+  test "with config from Git on, a repository config that doesn't parse refuses the deploy" do
+    @managed_app.update!(config_from_git: true)
+    stored = @managed_app.config_yaml
+    sign_in_as users(:two)
+
+    stub_http("GET #{CONTENTS}/deploy.yml?ref=#{NEW}" => contents("service: [unclosed\n"),
+              "GET #{CONTENTS}/deploy.production.yml?ref=#{NEW}" => [ 404 ]) do
+      assert_no_enqueued_jobs(only: RunActionJob) do
+        post managed_app_deploy_path(@managed_app), params: { version: NEW }
+      end
+    end
+    assert_redirected_to managed_app_path(@managed_app, tab: "deploy")
+    assert_equal stored, @managed_app.reload.config_yaml
+  end
+
+  test "with config from Git off, the deploy never reads the repository's config" do
+    sign_in_as users(:two)
+    stub_http({}) do |calls|
+      assert_enqueued_with(job: RunActionJob) { post managed_app_deploy_path(@managed_app), params: { version: NEW } }
+      assert_empty calls
+    end
+  end
+
+  test "the confirm page shows the config diff against the repository at the target version" do
+    @managed_app.update!(config_from_git: true)
+    sign_in_as users(:two)
+
+    routes = {
+      "GET #{API}/commits/#{NEW}" => [ 200, commit_json(NEW, "Add search") ],
+      "GET #{API}/compare/#{LIVE}...#{NEW}" => [ 200, { commits: [], total_commits: 0, behind_by: 0 } ],
+      "HEAD #{REGISTRY}/#{NEW}" => [ 200 ],
+      "GET #{CONTENTS}/deploy.yml?ref=#{NEW}" => contents(repo_config),
+      "GET #{CONTENTS}/deploy.production.yml?ref=#{NEW}" => [ 404 ]
+    }.merge(ci_routes(NEW, "success"))
+    stub_http(routes) do
+      get new_managed_app_deploy_path(@managed_app, version: NEW)
+    end
+
+    assert_response :success
+    assert_select ".config-diff .diff-add", text: /bin\/jobs --verbose/
+    assert_select ".config-from-git-note"
+  end
 end

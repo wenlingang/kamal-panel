@@ -1,3 +1,4 @@
+require "base64"
 require "json"
 
 module GitProviders
@@ -5,7 +6,8 @@ module GitProviders
   # cache. Subclasses only know their provider's paths and payload shapes.
   #
   # Interface (every provider): current_user, default_branch, commits(branch:, limit:), tags(limit:),
-  # commit(sha), commit_for_tag(tag), ci_status(sha), compare(from, to), and the URL builders
+  # commit(sha), commit_for_tag(tag), ci_status(sha), compare(from, to), file_content(path, ref:)
+  # (the file's text at that ref, nil when the file isn't there), and the URL builders
   # commit_url / tag_url / compare_url, which never touch the network (deploy history and the
   # overview render links from them).
   class Base
@@ -74,6 +76,22 @@ module GitProviders
       end
 
       def accept_header = "application/json"
+
+      # Contents payloads carry the file base64-encoded (line-wrapped on some providers).
+      def decoded_content(data)
+        return nil unless data.is_a?(Hash) && data["content"].is_a?(String)
+
+        Base64.decode64(data["content"]).force_encoding(Encoding::UTF_8)
+      end
+
+      # A missing file is an answer, not an outage: nil, cached like any other answer.
+      def unless_missing
+        yield
+      rescue Error => e
+        raise unless e.key == :not_found
+
+        nil
+      end
 
       def parse_time(value)
         Time.iso8601(value.to_s)

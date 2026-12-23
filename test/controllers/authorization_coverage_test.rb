@@ -17,7 +17,9 @@ class AuthorizationCoverageTest < ActiveSupport::TestCase
     "NotificationChannelsController" => %w[index new create edit update destroy test_delivery],
     # index is not here on purpose: everyone signed in reads the rules (AlertsController too).
     "AlertRulesController" => %w[new create edit update destroy],
-    "BackupDestinationsController" => %w[index new create edit update destroy check]
+    "BackupDestinationsController" => %w[index new create edit update destroy check],
+    # A deploy freeze stops everyone's releases: admin only, listing included.
+    "DeployFreezesController" => %w[index new create destroy]
   }.freeze
 
   # Actions whose permission depends on the app in the URL can't be declared with a class macro
@@ -58,6 +60,14 @@ class AuthorizationCoverageTest < ActiveSupport::TestCase
     # A silence on one app needs act? on it; on every app, admin.
     "app/controllers/alert_silences_controller.rb" => [
       "silence.global? ? Current.user.admin? : policy_for(silence.managed_app).act?"
+    ],
+    # Resuming deploys after a rollback, and approving / rejecting a protected app's deploy, are act?.
+    "app/controllers/deploy_pauses_controller.rb" => [
+      "require_permission!(:act, managed_app)"
+    ],
+    "app/controllers/deploy_approvals_controller.rb" => [
+      "require_permission!(:act, @managed_app)",
+      "@approval.approvable_by?(Current.user)"
     ],
     "app/controllers/backup_runs_controller.rb" => [
       "policy_for(managed_app).act?"

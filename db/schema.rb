@@ -215,6 +215,23 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_120000) do
     t.index ["name"], name: "index_credentials_on_name", unique: true
   end
 
+  create_table "deploy_approvals", force: :cascade do |t|
+    t.integer "audit_log_id"
+    t.string "config_digest"
+    t.datetime "created_at", null: false
+    t.datetime "decided_at"
+    t.integer "decided_by_id"
+    t.integer "managed_app_id", null: false
+    t.string "status", default: "pending", null: false
+    t.string "target_version", null: false
+    t.datetime "updated_at", null: false
+    t.integer "user_id", null: false
+    t.index ["audit_log_id"], name: "index_deploy_approvals_on_audit_log_id"
+    t.index ["decided_by_id"], name: "index_deploy_approvals_on_decided_by_id"
+    t.index ["managed_app_id"], name: "index_deploy_approvals_on_managed_app_id"
+    t.index ["user_id"], name: "index_deploy_approvals_on_user_id"
+  end
+
   create_table "deploy_events", force: :cascade do |t|
     t.integer "audit_log_id"
     t.string "command"
@@ -229,11 +246,27 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_120000) do
     t.datetime "started_at"
     t.datetime "succeeded_at"
     t.datetime "updated_at", null: false
+    t.string "verification"
+    t.text "verification_notes"
+    t.datetime "verified_at"
     t.string "version", null: false
     t.index ["audit_log_id"], name: "index_deploy_events_on_audit_log_id"
     t.index ["managed_app_id", "created_at"], name: "index_deploy_events_on_managed_app_id_and_created_at"
     t.index ["managed_app_id", "version", "succeeded_at"], name: "idx_on_managed_app_id_version_succeeded_at_fe5db543c5"
     t.index ["managed_app_id"], name: "index_deploy_events_on_managed_app_id"
+  end
+
+  create_table "deploy_freezes", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.datetime "ends_at"
+    t.integer "managed_app_id"
+    t.string "reason"
+    t.datetime "starts_at", null: false
+    t.datetime "updated_at", null: false
+    t.integer "user_id"
+    t.index ["managed_app_id"], name: "index_deploy_freezes_on_managed_app_id"
+    t.index ["starts_at", "ends_at"], name: "index_deploy_freezes_on_starts_at_and_ends_at"
+    t.index ["user_id"], name: "index_deploy_freezes_on_user_id"
   end
 
   create_table "dismissed_issues", force: :cascade do |t|
@@ -288,9 +321,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_120000) do
   end
 
   create_table "managed_apps", force: :cascade do |t|
+    t.boolean "config_from_git", default: false, null: false
+    t.string "config_path", default: "config/deploy.yml", null: false
     t.text "config_yaml", null: false
     t.datetime "created_at", null: false
     t.datetime "deactivated_at"
+    t.datetime "deploys_paused_at"
+    t.integer "deploys_paused_by_id"
+    t.string "deploys_paused_reason"
     t.string "destination"
     t.text "destination_config_yaml"
     t.datetime "first_poll_error_at"
@@ -310,9 +348,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_120000) do
     t.boolean "public_status", default: false, null: false
     t.integer "registry_credential_id"
     t.string "repository"
+    t.boolean "require_deploy_approval", default: false, null: false
     t.integer "ssh_credential_id"
     t.datetime "updated_at", null: false
     t.string "version_format", default: "sha", null: false
+    t.index ["deploys_paused_by_id"], name: "index_managed_apps_on_deploys_paused_by_id"
     t.index ["git_connection_id"], name: "index_managed_apps_on_git_connection_id"
     t.index ["hook_token_digest"], name: "index_managed_apps_on_hook_token_digest", unique: true
     t.index ["name"], name: "index_managed_apps_on_name", unique: true
@@ -430,13 +470,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_120000) do
   add_foreign_key "backup_runs", "managed_apps"
   add_foreign_key "backup_runs", "users"
   add_foreign_key "container_metrics", "managed_apps"
+  add_foreign_key "deploy_approvals", "audit_logs"
+  add_foreign_key "deploy_approvals", "managed_apps"
+  add_foreign_key "deploy_approvals", "users"
+  add_foreign_key "deploy_approvals", "users", column: "decided_by_id"
   add_foreign_key "deploy_events", "audit_logs"
   add_foreign_key "deploy_events", "managed_apps"
+  add_foreign_key "deploy_freezes", "managed_apps"
+  add_foreign_key "deploy_freezes", "users"
   add_foreign_key "dismissed_issues", "users"
   add_foreign_key "host_metrics", "managed_apps"
   add_foreign_key "managed_apps", "credentials", column: "ssh_credential_id"
   add_foreign_key "managed_apps", "git_connections"
   add_foreign_key "managed_apps", "registry_credentials"
+  add_foreign_key "managed_apps", "users", column: "deploys_paused_by_id"
   add_foreign_key "observations", "managed_apps"
   add_foreign_key "proxy_targets", "managed_apps"
   add_foreign_key "sessions", "users"

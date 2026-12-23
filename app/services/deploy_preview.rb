@@ -27,6 +27,13 @@ class DeployPreview
   def comparison = remote[:compare]
   def git_error = remote[:error]
 
+  # The stored deploy.yml against the repository's at the target version (text only, never parsed).
+  def config_diff
+    return nil unless managed_app.git_configured?
+
+    @config_diff ||= GitConfigDiff.new(managed_app, version)
+  end
+
   def compare_url
     return nil unless managed_app.git_configured? && current_version && !redeploy?
 

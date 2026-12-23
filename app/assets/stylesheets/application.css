@@ -1897,6 +1897,20 @@ td > .badge {
   margin-bottom: 0;
 }
 
+.deploy-verification-callout p {
+  margin: 0;
+}
+
+.deploy-verification-callout p + ul + p {
+  margin-top: var(--space-sm);
+}
+
+.deploy-verification-callout ul,
+.verification-reasons {
+  margin: var(--space-xs) 0;
+  padding-left: 1.2em;
+}
+
 .config-parse-error-banner pre {
   margin: var(--space-sm) 0 0;
   padding: var(--space-md) var(--space-lg);
@@ -4050,3 +4064,19 @@ label.check-row {
   margin-top: var(--space-lg);
   text-align: center;
 }
+
+/* Deploy confirm page: stored deploy.yml against the repository's at the target version. */
+.config-diff-file + .config-diff-file {
+  margin-top: var(--space-md);
+}
+
+pre.diff {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  line-height: 1.6;
+  margin: var(--space-xs) 0 0;
+}
+
+pre.diff .diff-add { color: var(--ok-ink); }
+pre.diff .diff-del { color: var(--unhealthy-ink); }
+pre.diff .diff-hunk { color: var(--ink-muted); }

@@ -1,0 +1,96 @@
+# Release guardrails: deploy freezes, the pause after a rollback, and second-person approval.
+zh-CN:
+  activerecord:
+    errors:
+      models:
+        deploy_freeze:
+          attributes:
+            ends_at:
+              after_start: 必须晚于开始时间
+
+  flash:
+    deploy_freeze:
+      added: 已设置部署冻结。冻结期间面板和 CI 的部署都会被拒绝，回滚不受影响。
+      ended: 已结束部署冻结。
+    deploy_pause:
+      resumed: 已恢复部署。
+    deploy_approval:
+      requested: 这个应用的部署需要第二个人确认。已提交申请，等待其他有部署权限的人批准。
+      rejected: 已驳回这次部署申请。
+      not_approvable: 这条申请已处理，或者不能由你批准（不能批准自己的申请）。
+      use_deploy_tab: 这个应用的部署需要第二个人确认，请从部署页提交。
+      config_changed: 申请提交后，应用的配置、hooks 或 secrets 改过了。请驳回后重新申请，让批准人看到实际要执行的内容。
+
+  audit:
+    actions:
+      deploy_freeze:
+        create: 设置部署冻结
+        end: 结束部署冻结
+      deploy_pause:
+        resume: 恢复部署
+      deploy_approval:
+        request: 申请部署
+        approve: 批准部署
+        reject: 驳回部署
+
+  guardrails:
+    paused_after_rollback: 已回滚到 %{version}，部署自动暂停，确认问题后再恢复。
+    blocked:
+      frozen: 部署冻结中，直到手动解除（%{reason}）。回滚不受影响。
+      frozen_until: 部署冻结中，至 %{time}（%{reason}）。回滚不受影响。
+      paused: 回滚后部署已暂停：%{reason} 在应用页点“恢复部署”后才能再部署。
+    banner:
+      frozen: 本应用的部署已冻结
+      frozen_all: 所有应用的部署已冻结
+      until_html: 至 %{time}
+      until_lifted: 直到手动解除
+      rollback_allowed: 回滚仍然可用。
+      freezes_link: 管理冻结
+      paused: 回滚后部署已暂停
+      paused_by_html: "%{name} · %{time}"
+      resume: 恢复部署
+      resume_confirm: 确认问题已处理、恢复部署？
+    approvals:
+      protected: 受保护应用：从面板发起的部署需要另一位有部署权限的人批准后才会执行。
+      title: 待批准的部署
+      requested_by: "%{name} 于 %{time}前申请"
+      approve: 批准并部署
+      approve_confirm: 批准并立即部署 %{version}？
+      reject: 驳回
+      withdraw: 撤回
+      own_request: 等待他人批准
+      submit: 提交部署申请
+    form:
+      title: 发布护栏
+      require_deploy_approval: 部署需要第二个人批准
+      require_deploy_approval_hint: 开启后，从面板发起的部署先成为申请，由申请人以外、有部署权限的人批准后才执行。回滚不受影响。
+
+  deploy_freezes:
+    index:
+      title: 部署冻结
+      add: 冻结部署
+      hint: 冻结期间，面板里的部署会被拒绝；装了面板生成的 pre-deploy hook 的 CI 部署也会在开始前停下。回滚始终可用。
+      empty: 当前没有部署冻结。
+      past: 最近结束的
+    new:
+      title: 冻结部署
+      subtitle: 用于发布封版、节假日，或者排查事故期间。
+      app: 应用
+      starts_at: 开始时间
+      starts_at_hint: 早于现在则立即开始。
+      duration: 持续
+      until_lifted: 直到我手动结束
+      reason: 原因
+      reason_placeholder: 例如：双十一封版
+      submit: 冻结
+      cancel: 取消
+    table:
+      scope: 应用
+      window: 时间
+      reason: 原因
+      by: 设置人
+      all_apps: 所有应用
+      active: 生效中
+      until_lifted: 直到手动结束
+      end: 立即结束
+      cancel: 取消

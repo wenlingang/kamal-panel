@@ -1,0 +1,24 @@
+<%# The latest succeeded deploy looked wrong after its watch window (DeployVerification): say why, and
+    offer the way back. The button only opens the actions tab with that version picked; the rollback
+    itself still goes through the typed-name confirmation there. locals: managed_app %>
+<% latest = managed_app.deploy_events.not_failed.where.not(succeeded_at: nil).recent_first.first %>
+<% if latest&.suspicious? %>
+  <% previous = latest.rollback_version %>
+  <div class="callout callout-warn deploy-verification-callout" role="alert">
+    <p><strong><%= t("managed_apps.deploy_verification.title", version: latest.version) %></strong></p>
+    <ul>
+      <% latest.verification_reasons.each do |reason| %>
+        <li><%= reason %></li>
+      <% end %>
+    </ul>
+    <% if previous.nil? %>
+      <p class="hint"><%= t("managed_apps.deploy_verification.no_rollback") %></p>
+    <% elsif policy_for(managed_app).run?(Actions::Rollback) %>
+      <p>
+        <%= link_to t("managed_apps.deploy_verification.rollback", version: previous),
+                    managed_app_path(managed_app, tab: "actions", rollback: previous, anchor: "action-group-rollback"),
+                    class: "btn-danger" %>
+      </p>
+    <% end %>
+  </div>
+<% end %>

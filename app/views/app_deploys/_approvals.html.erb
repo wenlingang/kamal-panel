@@ -1,0 +1,37 @@
+<%# A protected app's deploys waiting for a second person. Anyone who may deploy sees them; the requester
+    can't approve their own, but may withdraw it. locals: managed_app %>
+<% if managed_app.require_deploy_approval? %>
+  <p class="callout"><%= icon_tag("users", size: :sm) %> <%= t("guardrails.approvals.protected") %></p>
+  <% approvals = managed_app.deploy_approvals.pending.includes(:user).order(:created_at) %>
+  <% if approvals.any? %>
+    <section class="section deploy-approvals">
+      <h3><%= t("guardrails.approvals.title") %></h3>
+      <div class="panel panel-flush">
+        <table>
+          <tbody>
+            <% approvals.each do |approval| %>
+              <tr>
+                <td><%= version_link(managed_app, approval.target_version) %></td>
+                <td><%= t("guardrails.approvals.requested_by", name: approval.user.display_name,
+                                                               time: time_ago_in_words(approval.created_at)) %></td>
+                <td>
+                  <div class="row-actions">
+                    <% if approval.approvable_by?(Current.user) %>
+                      <%= button_to t("guardrails.approvals.approve"), approve_managed_app_deploy_approval_path(managed_app, approval),
+                                    class: "btn-primary", form: { data: { turbo_confirm: t("guardrails.approvals.approve_confirm",
+                                                                                           version: approval.target_version) } } %>
+                    <% else %>
+                      <span class="hint"><%= t("guardrails.approvals.own_request") %></span>
+                    <% end %>
+                    <%= button_to (approval.user_id == Current.user.id ? t("guardrails.approvals.withdraw") : t("guardrails.approvals.reject")),
+                                  reject_managed_app_deploy_approval_path(managed_app, approval), class: "btn-quiet" %>
+                  </div>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  <% end %>
+<% end %>

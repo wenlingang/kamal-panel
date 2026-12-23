@@ -1,0 +1,40 @@
+<%# locals: freezes, actions (true: show the end/cancel button). %>
+<table>
+  <thead>
+    <tr>
+      <th><%= t("deploy_freezes.table.scope") %></th>
+      <th><%= t("deploy_freezes.table.window") %></th>
+      <th><%= t("deploy_freezes.table.reason") %></th>
+      <th><%= t("deploy_freezes.table.by") %></th>
+      <% if actions %><th></th><% end %>
+    </tr>
+  </thead>
+  <tbody>
+    <% freezes.each do |freeze| %>
+      <tr>
+        <td>
+          <% if freeze.global? %>
+            <strong><%= t("deploy_freezes.table.all_apps") %></strong>
+          <% else %>
+            <%= link_to freeze.managed_app.name, freeze.managed_app %>
+          <% end %>
+          <% if freeze.active? %><span class="badge"><%= t("deploy_freezes.table.active") %></span><% end %>
+        </td>
+        <td>
+          <%= timestamp(freeze.starts_at) %> →
+          <%= freeze.ends_at ? timestamp(freeze.ends_at) : t("deploy_freezes.table.until_lifted") %>
+        </td>
+        <td><%= freeze.reason.presence || placeholder("—") %></td>
+        <td><%= freeze.user&.display_name || placeholder("—") %></td>
+        <% if actions %>
+          <td>
+            <div class="row-actions">
+              <%= button_to (freeze.active? ? t("deploy_freezes.table.end") : t("deploy_freezes.table.cancel")),
+                            deploy_freeze_path(freeze), method: :delete, class: "btn-quiet" %>
+            </div>
+          </td>
+        <% end %>
+      </tr>
+    <% end %>
+  </tbody>
+</table>
