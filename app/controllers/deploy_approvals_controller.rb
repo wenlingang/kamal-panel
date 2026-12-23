@@ -24,7 +24,8 @@ class DeployApprovalsController < ApplicationController
     return redirect_to(deploy_tab, alert: t("flash.deploy_approval.not_approvable")) if claimed.zero?
 
     begin
-      if (alert = RepoConfigAdoption.call(@managed_app, @approval.target_version, user: Current.user))
+      if (alert = RepoConfigAdoption.call(@managed_app, @approval.target_version, user: Current.user,
+                                                                                   requester: @approval.user))
         release_claim
         return redirect_to deploy_tab, alert:
       end
