@@ -20,6 +20,7 @@ class PasswordsController < ApplicationController
   def update
     if @user.update(params.permit(:password, :password_confirmation))
       @user.sessions.destroy_all
+      @user.revoke_api_tokens!
       redirect_to new_session_path, notice: t("flash.password.reset_done")
     else
       # Retrying over and over is the most common dead loop on this kind of page.

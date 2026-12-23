@@ -1,0 +1,54 @@
+en:
+  layouts:
+    application:
+      api_tokens: API tokens (MCP)
+  api_tokens:
+    index:
+      title: API tokens
+      subtitle: Personal tokens that let MCP clients (Claude Code, Cursor) read the panel as you. Read-only.
+      created_once: Copy this token now. It will not be shown again.
+      claude_code_hint: "Add it to Claude Code:"
+      mcp_switch: MCP endpoint
+      mcp_on: MCP is on. Tokens below can read the panel at /mcp.
+      mcp_off: MCP is off. /mcp answers 404 for everyone until it is turned on.
+      mcp_off_ask_admin: MCP is off for this panel; an admin can turn it on. Tokens created now work once it is on.
+      enable: Turn on
+      disable: Turn off
+      new_token: New token
+      name: Name
+      name_placeholder: e.g. laptop Claude Code
+      expires_in: Expires in
+      days:
+        one: "%{count} day"
+        other: "%{count} days"
+      read_only_hint: "Read-only: apps, status, deploys, logs, alerts and metrics, limited to what your role can see. No secrets or deploy.yml."
+      create: Create token
+      mine: Your tokens
+      others: Other members' tokens
+      none: No tokens.
+      user: Member
+      state: State
+      expires_at: Expires
+      last_used: Last used
+      revoke: Revoke
+      revoke_confirm: Revoke "%{name}"? Clients using it stop working immediately.
+      states:
+        active: Active
+        expired: Expired
+        revoked: Revoked
+    create:
+      invalid: Give the token a name (at most 50 characters).
+    destroy:
+      revoked: Token "%{name}" revoked.
+  mcp_settings:
+    update:
+      enabled: MCP turned on.
+      disabled: MCP turned off.
+  audit:
+    actions:
+      mcp:
+        enable: Turn on MCP
+        disable: Turn off MCP
+      api_token:
+        create: Create API token
+        revoke: Revoke API token
