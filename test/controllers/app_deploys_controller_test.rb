@@ -133,8 +133,12 @@ class AppDeploysControllerTest < ActionDispatch::IntegrationTest
 
     sign_out
     sign_in_as users(:two)
+    # The request came from a member, so the config must be on the default branch.
     stub_http("GET #{CONTENTS}/deploy.yml?ref=#{NEW}" => contents(repo_config),
-              "GET #{CONTENTS}/deploy.production.yml?ref=#{NEW}" => [ 404 ]) do
+              "GET #{CONTENTS}/deploy.production.yml?ref=#{NEW}" => [ 404 ],
+              "GET #{API}" => [ 200, { default_branch: "main" } ],
+              "GET #{API}/commits/#{NEW}" => [ 200, commit_json(NEW, "Change config") ],
+              "GET #{API}/compare/main...#{NEW}" => [ 200, { commits: [], total_commits: 0, behind_by: 0 } ]) do
       assert_enqueued_with(job: RunActionJob) do
         post approve_managed_app_deploy_approval_path(@managed_app, DeployApproval.sole)
       end
@@ -151,7 +155,8 @@ class AppDeploysControllerTest < ActionDispatch::IntegrationTest
     sign_in_as developer
     config_routes = { "GET #{CONTENTS}/deploy.yml?ref=#{NEW}" => contents(repo_config),
                       "GET #{CONTENTS}/deploy.production.yml?ref=#{NEW}" => [ 404 ],
-                      "GET #{API}" => [ 200, { default_branch: "main" } ] }
+                      "GET #{API}" => [ 200, { default_branch: "main" } ],
+                      "GET #{API}/commits/#{NEW}" => [ 200, commit_json(NEW, "Change config") ] }
 
     stub_http(config_routes.merge("GET #{API}/compare/main...#{NEW}" => [ 200, { commits: [], total_commits: 2, behind_by: 0 } ])) do
       assert_no_enqueued_jobs(only: RunActionJob) do
@@ -168,6 +173,30 @@ class AppDeploysControllerTest < ActionDispatch::IntegrationTest
       end
     end
     assert_includes @managed_app.reload.config_yaml, "bin/jobs --verbose"
+  end
+
+  test "with config from Git on, an admin approving a member's request still needs the config on the default branch" do
+    @managed_app.update!(config_from_git: true, require_deploy_approval: true)
+    stored = @managed_app.config_yaml
+    developer = users(:three)
+    @managed_app.members << developer
+    sign_in_as developer
+    post managed_app_deploy_path(@managed_app), params: { version: NEW }
+
+    sign_out
+    sign_in_as users(:two)
+    stub_http("GET #{CONTENTS}/deploy.yml?ref=#{NEW}" => contents(repo_config),
+              "GET #{CONTENTS}/deploy.production.yml?ref=#{NEW}" => [ 404 ],
+              "GET #{API}" => [ 200, { default_branch: "main" } ],
+              "GET #{API}/commits/#{NEW}" => [ 200, commit_json(NEW, "Change config") ],
+              "GET #{API}/compare/main...#{NEW}" => [ 200, { commits: [], total_commits: 1, behind_by: 0 } ]) do
+      assert_no_enqueued_jobs(only: RunActionJob) do
+        post approve_managed_app_deploy_approval_path(@managed_app, DeployApproval.sole)
+      end
+    end
+    assert_equal I18n.t("git_config.flash.not_on_default_branch"), flash[:alert]
+    assert_equal stored, @managed_app.reload.config_yaml
+    assert_equal "pending", DeployApproval.sole.status
   end
 
   test "with config from Git on, a fetch failure or a missing file refuses the deploy" do
