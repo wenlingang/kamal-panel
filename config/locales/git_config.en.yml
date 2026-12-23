@@ -35,3 +35,4 @@ en:
       invalid: "The repository's config can't be used, deploy cancelled: %{reason}"
       not_configured: "Deploying with the repository's config is on, but the app has no Git connection or repository, deploy cancelled."
       use_deploy_tab: This app deploys with the repository's config, so deploy it from the Deploy tab.
+      not_on_default_branch: This version's deploy.yml differs from the panel's and isn't on the repository's default branch yet, deploy cancelled. Merge it into the default branch first, or ask an admin to deploy it.
