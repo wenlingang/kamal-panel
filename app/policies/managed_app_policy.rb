@@ -16,6 +16,11 @@ class ManagedAppPolicy
 
   def assign_credentials? = user.admin?
 
+  # deploy.yml (ERB), the destination overlay, .kamal/secrets and hooks all run as code on the panel
+  # host, the repository decides which code the admin's Git token reads, and public_status publishes
+  # the app anonymously. Members keep deploying and acting; changing these takes an admin.
+  def configure? = !deactivated? && user.admin?
+
   # Deactivating releases the credential binding, and credentials are managed exclusively by admin
   # (design 12).
   def deactivate? = user.admin?

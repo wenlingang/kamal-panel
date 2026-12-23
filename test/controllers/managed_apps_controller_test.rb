@@ -98,4 +98,53 @@ class ManagedAppsControllerTest < ActionDispatch::IntegrationTest
   end
 
   # ---- Deactivating and activating (branch app-deactivate) ------------------------------------
+
+  test "a member cannot change config, secrets, hooks, repository or public status" do
+    app = editable_app(kamal_secrets: "A=1", kamal_hooks: { "pre-deploy" => "#!/bin/sh" }.to_json, repository: "acme/blog")
+    AppMembership.create!(user: users(:three), managed_app: app)
+    sign_in_as users(:three)
+    original_yaml = app.config_yaml
+
+    patch managed_app_path(app), params: {
+      managed_app: { name: "blog-2", git_branch: "release", config_yaml: "service: <%= 1 %>\n",
+                     destination_config_yaml: "servers: [203.0.113.9]", kamal_secrets: "B=$(id)",
+                     kamal_hooks: { "pre-connect" => "id" }.to_json, repository: "other/secret",
+                     public_status: "1", public_name: "Blog" },
+      clear_kamal_secrets: "1", clear_kamal_hooks: "1"
+    }
+
+    app.reload
+    assert_equal "blog-2", app.name
+    assert_equal "release", app.git_branch
+    assert_equal original_yaml, app.config_yaml
+    assert_nil app.destination_config_yaml
+    assert_equal "A=1", app.kamal_secrets
+    assert_equal({ "pre-deploy" => "#!/bin/sh" }, app.kamal_hooks_scripts)
+    assert_equal "acme/blog", app.repository
+    assert_not app.public_status?
+  end
+
+  test "a member sees the config read-only on the edit page" do
+    app = editable_app
+    AppMembership.create!(user: users(:three), managed_app: app)
+    sign_in_as users(:three)
+
+    get edit_managed_app_path(app)
+
+    assert_response :success
+    assert_select "textarea[name='managed_app[config_yaml]']", 0
+    assert_select "textarea[name='managed_app[kamal_secrets]']", 0
+    assert_select "input[name='managed_app[repository]']", 0
+    assert_select "input[name='managed_app[public_status]']", 0
+    assert_select "input[name='managed_app[git_branch]']", 1
+  end
+
+  test "an admin can still change config and public status" do
+    app = editable_app
+    patch managed_app_path(app), params: { managed_app: { repository: "acme/blog", public_status: "1", public_name: "Blog" } }
+
+    app.reload
+    assert_equal "acme/blog", app.repository
+    assert app.public_status?
+  end
 end

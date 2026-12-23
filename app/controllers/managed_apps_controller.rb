@@ -6,6 +6,12 @@ class ManagedAppsController < ApplicationController
   # Where the source lives and how CI tags images: anyone who may edit the app may set these. Which
   # Git connection (token) it reads through is an admin choice, like credentials.
   GIT_FIELDS = %i[ repository git_branch version_format ].freeze
+  # Members may still rename the app and pick the branch/version format the deploy tab lists.
+  MEMBER_FIELDS = %i[ name git_branch version_format ].freeze
+  # Admin only (ManagedAppPolicy#configure?): these run as code on the panel host or widen what the
+  # admin's credentials reach.
+  CONFIG_FIELDS = %i[ config_yaml destination_config_yaml kamal_secrets kamal_hooks repository
+                      public_status public_name ].freeze
   # Admin only (same check as credentials): applying the repository's config lets whoever can push
   # to it submit deploy.yml, which runs code on the panel host.
   GIT_CONFIG_FIELDS = %i[ config_path config_from_git ].freeze
@@ -109,14 +115,15 @@ class ManagedAppsController < ApplicationController
     end
 
     def update_params
-      permitted = [ :name, :config_yaml, :destination_config_yaml, :kamal_secrets, :kamal_hooks,
-                    :public_status, :public_name, *GIT_FIELDS ]
+      permitted = MEMBER_FIELDS.dup
+      permitted += CONFIG_FIELDS if configure?
       permitted += [ :ssh_credential_id, :registry_credential_id, :git_connection_id, *GIT_CONFIG_FIELDS ] if assign_credentials?
       # A second person for deploys is an admin decision: the developer it constrains can't lift it.
       permitted << :require_deploy_approval if Current.user.admin?
 
       @update_params ||= params.expect(managed_app: permitted).tap do |attrs|
-        WRITE_ONLY_FIELDS.each do |field|
+        # The clear checkboxes come outside managed_app[...], so they need the same gate.
+        (WRITE_ONLY_FIELDS & permitted).each do |field|
           next if attrs[field].present?
 
           if params["clear_#{field}"] == "1"
@@ -132,6 +139,11 @@ class ManagedAppsController < ApplicationController
       policy_for(@managed_app).assign_credentials?
     end
     helper_method :assign_credentials?
+
+    def configure?
+      policy_for(@managed_app).configure?
+    end
+    helper_method :configure?
 
     # blames the new config until the next collection round. If the new config is also broken, the
     # next round will record it again.

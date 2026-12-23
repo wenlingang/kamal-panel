@@ -8,7 +8,9 @@
 </div>
 
 <%# The warning on the onboarding page holds here too: changing deploy.yml also executes code on the machine the panel runs on. %>
-<p class="callout callout-warn"><%= t(".erb_warning_html").html_safe %></p>
+<% if policy_for(@managed_app).configure? %>
+  <p class="callout callout-warn"><%= t(".erb_warning_html").html_safe %></p>
+<% end %>
 
 <%= render "form", managed_app: @managed_app,
                    submit_label: t("common.save"), new_record: false %>

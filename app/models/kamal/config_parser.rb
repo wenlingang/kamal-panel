@@ -259,11 +259,17 @@ class Kamal::ConfigParser
       [ RbConfig.ruby, SCRIPT ]
     end
 
+    def child_env
+      KamalCli::Invocation::ENV_ALLOWLIST.index_with { |key| ENV[key] }.compact
+    end
+
     def run_subprocess(dir)
       input = JSON.generate(config_file: config_path(dir).to_s, destination: destination.presence)
       stdout = nil
 
-      Open3.popen3(*command) do |stdin, out, err, wait_thread|
+      # deploy.yml runs as ERB here, so the child must not inherit SECRET_KEY_BASE, AR_ENCRYPTION_*
+      # or anything else the web process holds.
+      Open3.popen3(child_env, *command, unsetenv_others: true) do |stdin, out, err, wait_thread|
         # If either side exceeds the pipe buffer it blocks the parent process, and that block
         # happens before join(timeout) takes effect, so the hard timeout cannot stop it.
         stdin_writer = Thread.new do
