@@ -72,6 +72,13 @@ class AuthorizationCoverageTest < ActiveSupport::TestCase
     "app/controllers/backup_runs_controller.rb" => [
       "policy_for(managed_app).act?"
     ],
+    # Own tokens only, or an admin revoking anyone's; the MCP switch is admin only.
+    "app/controllers/api_tokens_controller.rb" => [
+      "token.user == Current.user || Current.user.admin?"
+    ],
+    "app/controllers/mcp_settings_controller.rb" => [
+      "unless Current.user.admin?"
+    ],
     "app/controllers/logs_controller.rb" => [
       "require_permission!(:view_logs, @managed_app)",
       "policy_for(app).view_logs?"

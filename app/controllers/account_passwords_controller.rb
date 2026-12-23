@@ -26,6 +26,7 @@ class AccountPasswordsController < ApplicationController
       # Everywhere else is signed out — the usual reason to change a password is suspecting someone
       # else has it. The session doing the change stays.
       user.sessions.where.not(id: Current.session.id).destroy_all
+      user.revoke_api_tokens!
       AuditLog.record_access!(user:, action_name: "user.change_password", target_user: user)
 
       redirect_to root_path, notice: t("flash.password.changed")

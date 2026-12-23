@@ -1,0 +1,56 @@
+<div class="page-head">
+  <div class="page-title">
+    <h1><%= t(".title") %></h1>
+    <p class="page-sub"><%= t(".subtitle") %></p>
+  </div>
+</div>
+
+<% if (plain = flash[:api_token]) %>
+  <section class="section">
+    <div class="panel">
+      <p><strong><%= t(".created_once") %></strong></p>
+      <pre class="mono"><%= plain %></pre>
+      <p class="hint"><%= t(".claude_code_hint") %></p>
+      <pre class="mono">claude mcp add --transport http kamal-panel <%= PanelUrl.for("/mcp") || "#{request.base_url}/mcp" %> --header "Authorization: Bearer <%= plain %>"</pre>
+    </div>
+  </section>
+<% end %>
+
+<% if Current.user.admin? %>
+  <section class="section">
+    <div class="section-head">
+      <h2><%= t(".mcp_switch") %></h2>
+    </div>
+    <div class="panel">
+      <p><%= @setting.mcp_enabled? ? t(".mcp_on") : t(".mcp_off") %></p>
+      <%= button_to (@setting.mcp_enabled? ? t(".disable") : t(".enable")), mcp_setting_path, method: :patch,
+                    params: { enabled: !@setting.mcp_enabled? }, class: "btn" %>
+    </div>
+  </section>
+<% elsif !@setting.mcp_enabled? %>
+  <p class="hint"><%= t(".mcp_off_ask_admin") %></p>
+<% end %>
+
+<section class="section">
+  <div class="section-head">
+    <h2><%= t(".new_token") %></h2>
+  </div>
+  <div class="panel">
+    <%= form_with url: api_tokens_path, method: :post do |form| %>
+      <div>
+        <%= label_tag :name, t(".name") %>
+        <%= form.text_field :name, required: true, maxlength: 50, placeholder: t(".name_placeholder") %>
+      </div>
+      <div>
+        <%= label_tag :days, t(".expires_in") %>
+        <%= form.select :days, ApiToken::LIFETIMES.map { |days| [ t(".days", count: days), days ] },
+                        selected: ApiToken::DEFAULT_LIFETIME.in_days.to_i %>
+        <p class="hint"><%= t(".read_only_hint") %></p>
+      </div>
+      <%= form.submit t(".create"), class: "btn-primary" %>
+    <% end %>
+  </div>
+</section>
+
+<%= render "api_tokens/table", tokens: @tokens, heading: t(".mine"), show_user: false %>
+<%= render "api_tokens/table", tokens: @all_tokens, heading: t(".others"), show_user: true if @all_tokens %>

@@ -68,6 +68,12 @@ Rails.application.routes.draw do
     # The pre-deploy hook asks here whether deploys are allowed (freeze / paused after rollback).
     get "deploy_gate" => "deploy_gates#show", as: :deploy_gate
   end
+  # MCP (Streamable HTTP, stateless subset): POST only. Off unless an admin enables it.
+  post "mcp" => "api/mcp#handle", as: :mcp
+  get "mcp" => "api/mcp#stream"
+  # Personal API tokens for MCP (one's own; admins see and revoke everyone's) and the MCP switch.
+  resources :api_tokens, only: [ :index, :create, :destroy ], path: "account/tokens"
+  resource :mcp_setting, only: [ :update ], path: "settings/mcp"
   resources :audit_logs, only: [ :index ]
   # Recent deploys across apps; new picks the app to deploy.
   # Deploy freezes: admin-only windows when deploys are refused; destroy ends one early.
