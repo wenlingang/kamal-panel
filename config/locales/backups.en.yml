@@ -48,6 +48,7 @@ en:
       updated: Updated the backups of %{accessory}.
       deleted: Removed the backup plan of %{accessory}. Dumps already in storage stay there.
       started: Backing up %{accessory} now. This page shows the result when it finishes.
+      already_running: "A backup of %{accessory} is already running, so no new one was started. Try again once it finishes."
     backup_run:
       gone: That dump is no longer in storage.
 

@@ -39,6 +39,7 @@ en:
       frozen: Deploys are frozen until lifted (%{reason}). Rollback is not affected.
       frozen_until: Deploys are frozen until %{time} (%{reason}). Rollback is not affected.
       paused: "Deploys are paused after a rollback: %{reason} Resume them on the app page to deploy again."
+      config_changed_in_queue: "Not run: the app's config, hooks or secrets changed while this deploy was queued (another deploy adopted its own version's config, or someone edited the app). Check the config and deploy again."
     banner:
       frozen: Deploys of this app are frozen
       frozen_all: Deploys of every app are frozen

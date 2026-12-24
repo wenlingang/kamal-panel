@@ -40,4 +40,22 @@ class DeployEvents::IngestTest < ActiveSupport::TestCase
     assert_no_enqueued_jobs(only: VerifyDeployJob) { ingest("started") }
     assert_nil DeployEvent.sole.verification
   end
+
+  test "a rollback reported from CI pauses deploys, like one from the panel" do
+    ingest("started", version: "bbbbbbb", command: "rollback")
+    ingest("succeeded", version: "bbbbbbb", command: "rollback")
+
+    @app.reload
+    assert @app.deploys_paused?
+    assert_nil @app.deploys_paused_by
+    assert_match "bbbbbbb", @app.deploys_paused_reason
+  end
+
+  test "a rollback whose pre-deploy report was lost still pauses; a deploy doesn't" do
+    ingest("succeeded", command: "deploy")
+    assert_not @app.reload.deploys_paused?
+
+    ingest("succeeded", version: "ccccccc", command: "rollback")
+    assert @app.reload.deploys_paused?
+  end
 end

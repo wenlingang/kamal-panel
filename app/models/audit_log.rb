@@ -68,8 +68,8 @@ class AuditLog < ApplicationRecord
     end
   end
 
-  def self.start!(user:, managed_app:, action_name:, target_version:, hosts:, target: nil)
-    create!(user:, managed_app:, action_name:, target_version:, target:, hosts: Array(hosts),
+  def self.start!(user:, managed_app:, action_name:, target_version:, hosts:, target: nil, config_digest: nil)
+    create!(user:, managed_app:, action_name:, target_version:, target:, hosts: Array(hosts), config_digest:,
             result: "pending", created_at: Time.current)
   end
 

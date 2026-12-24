@@ -43,6 +43,12 @@ class BackupRunner
     run
   rescue *Collectors::SshSession::CONNECTIVITY_ERRORS, ObjectStorage::Error, Kamal::ConfigParser::ParseError, Errno::ENOSPC => e
     fail!(run, "#{e.class}: #{e.message}")
+  rescue StandardError => e
+    # Anything else is a bug to see in the job's error report, but the run must not sit at
+    # "running" for hours until ScheduleBackupsJob gives up on it. A dump already uploaded stays
+    # a success when only the pruning after it broke.
+    fail!(run, "#{e.class}: #{e.message}") if run&.running?
+    raise
   end
 
   # The shell command run on the host for this plan, exposed for the page that shows how to restore.

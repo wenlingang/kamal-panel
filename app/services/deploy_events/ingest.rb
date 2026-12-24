@@ -51,6 +51,8 @@ module DeployEvents
 
         if (open = open_attempt)
           open.update!(succeeded_at: Time.current, **carried_attributes)
+          # Pause first: it is the guardrail, and a failure scheduling the watch must not skip it.
+          pause_after_rollback
           DeployVerification.watch!(open)
           return { event: open, changed: true }
         end
@@ -61,8 +63,18 @@ module DeployEvents
 
         # the report from pre was lost (or the pre-deploy hook was never configured at all).
         event = create(succeeded_at: Time.current)
+        pause_after_rollback
         DeployVerification.watch!(event)
         { event:, changed: true }
+      end
+
+      # The same guardrail as a rollback from the panel (RunActionJob): one run from CI or a laptop
+      # means the live release went wrong too, so the next pipeline run must not bring it straight back.
+      def pause_after_rollback
+        return unless attributes[:command] == "rollback"
+
+        managed_app.pause_deploys!(user: nil, reason: I18n.t("guardrails.paused_after_rollback", locale: I18n.default_locale,
+                                                                                                  version: attributes.fetch(:version)))
       end
 
       def open_attempt

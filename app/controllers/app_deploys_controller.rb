@@ -51,7 +51,8 @@ class AppDeploysController < ApplicationController
     action = Actions::Deploy.new(@managed_app, target_version: version)
 
     log = AuditLog.start!(user: Current.user, managed_app: @managed_app, action_name: "deploy",
-                          target_version: action.target_version, hosts: action.affected_hosts)
+                          target_version: action.target_version, hosts: action.affected_hosts,
+                          config_digest: @managed_app.run_config_digest)
     RunActionJob.perform_later(log.id)
 
     redirect_to managed_app_action_path(@managed_app, log)

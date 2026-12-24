@@ -22,6 +22,11 @@ class RunActionJob < ApplicationJob
     if log.action_name == "deploy" && (reason = app.deploy_block_reason(locale: I18n.default_locale))
       return finish_blocked(log, started, reason)
     end
+    # The config this deploy was queued (or approved) with: a later deploy adopting its own version's
+    # config, or an edit, would otherwise make this one run something nobody asked for.
+    if log.config_digest.present? && log.config_digest != app.run_config_digest
+      return finish_blocked(log, started, I18n.t("guardrails.blocked.config_changed_in_queue", locale: I18n.default_locale))
+    end
     return if action.class.requires_lock? && !lock_free?(app, log, started)
 
     # Opened only once the run really starts: an attempt the lock refused never happened, and its

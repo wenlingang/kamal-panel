@@ -43,6 +43,12 @@ class BackupPlansController < ApplicationController
   end
 
   def run
+    # RunBackupJob drops a second backup of the same plan while one runs: say so instead of
+    # reporting a start that never happens.
+    if @plan.backup_runs.where(state: "running").where(started_at: BackupRun::STALE_AFTER.ago..).exists?
+      return redirect_to backups_tab, alert: t("flash.backup_plan.already_running", accessory: @plan.accessory)
+    end
+
     RunBackupJob.perform_later(@plan, Current.user)
     AuditLog.record_access!(user: Current.user, action_name: "backup.run", managed_app: @managed_app, detail: @plan.accessory)
     redirect_to backups_tab, notice: t("flash.backup_plan.started", accessory: @plan.accessory)

@@ -84,4 +84,17 @@ class BackupsControllerTest < ActionDispatch::IntegrationTest
     assert_match %r{\Ahttps://acct\.r2\.cloudflarestorage\.com/backups/blog/db/x\.sql\.gz\?X-Amz-Algorithm=AWS4-HMAC-SHA256.*X-Amz-Expires=300}, response.location
     assert_equal "backup.download", AuditLog.last.action_name
   end
+
+  test "backing up while a backup of the plan runs says so instead of claiming a start" do
+    sign_in("admin")
+    plan = @managed_app.backup_plans.create!(accessory: "db", engine: "postgres", backup_destination: destination, keep: 7)
+    plan.backup_runs.create!(managed_app: @managed_app, state: "running", started_at: 1.minute.ago)
+
+    assert_no_enqueued_jobs(only: RunBackupJob) do
+      post run_managed_app_backup_plan_path(@managed_app, plan)
+    end
+    assert_redirected_to managed_app_path(@managed_app, tab: "backups")
+    assert_equal I18n.t("flash.backup_plan.already_running", accessory: "db"), flash[:alert]
+    assert_not AuditLog.exists?(action_name: "backup.run")
+  end
 end

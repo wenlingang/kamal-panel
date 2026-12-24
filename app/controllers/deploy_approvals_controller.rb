@@ -34,7 +34,8 @@ class DeployApprovalsController < ApplicationController
 
       # The deploy is the requester's; the approval row says who let it through.
       log = AuditLog.start!(user: @approval.user, managed_app: @managed_app, action_name: "deploy",
-                            target_version: action.target_version, hosts: action.affected_hosts)
+                            target_version: action.target_version, hosts: action.affected_hosts,
+                          config_digest: @managed_app.run_config_digest)
     rescue StandardError
       # Anything failing between the claim and the queued run puts the request back, rather than
       # leaving it approved with nothing behind it.

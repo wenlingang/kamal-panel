@@ -68,4 +68,14 @@ class BackupRunnerTest < ActiveSupport::TestCase
     assert_predicate run, :failed?
     assert_equal "ssh_unreachable", run.diagnosis["key"]
   end
+
+  test "an unexpected error fails the run before it is raised" do
+    assert_raises(NoMethodError) do
+      BackupRunner.call(@plan, session: FakeSession.new(raises: NoMethodError.new("boom")))
+    end
+
+    run = @plan.backup_runs.sole
+    assert_predicate run, :failed?
+    assert_match "boom", run.error
+  end
 end

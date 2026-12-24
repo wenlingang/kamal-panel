@@ -48,6 +48,7 @@ zh-CN:
       updated: 已更新 %{accessory} 的备份设置。
       deleted: 已移除 %{accessory} 的备份计划，存储里已有的备份文件会保留。
       started: 正在备份 %{accessory}，完成后这里会显示结果。
+      already_running: "%{accessory} 已有一次备份在运行，这次没有再启动。等它结束后再试。"
     backup_run:
       gone: 这个备份文件已经不在存储里了。
 

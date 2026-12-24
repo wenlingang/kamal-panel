@@ -33,7 +33,8 @@ class ActionsController < ApplicationController
 
     log = AuditLog.start!(user: Current.user, managed_app: app,
                           action_name: params[:name], target_version: params[:version],
-                          target: action.target, hosts: action.affected_hosts)
+                          target: action.target, hosts: action.affected_hosts,
+                          config_digest: (app.run_config_digest if action_class == Actions::Deploy))
     RunActionJob.perform_later(log.id)
 
     redirect_to managed_app_action_path(app, log)
