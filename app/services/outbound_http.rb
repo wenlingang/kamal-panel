@@ -77,12 +77,16 @@ module OutboundHttp
     http.start { http.request(request) }
   end
 
+  # Numeric forms only, no DNS lookup: AI_NUMERICHOST also reads what IPAddr doesn't (2852039166,
+  # 0xa9fea9fe, 0251.0376.0251.0376), which a proxy would happily connect to.
   def check_literal!(host)
-    ip = IPAddr.new(host.to_s.sub(/%.*\z/, ""))
-  rescue IPAddr::InvalidAddressError
-    nil
+    addresses = Addrinfo.getaddrinfo(host.to_s, nil, nil, :STREAM, nil, Socket::AI_NUMERICHOST).map(&:ip_address)
+  rescue SocketError
+    nil # a name, checked once connected
   else
-    raise BlockedAddressError, "#{host} is a link-local or cloud metadata address" if blocked?(ip.to_s)
+    if (blocked = addresses.find { |address| blocked?(address) })
+      raise BlockedAddressError, "#{host} is #{blocked}, a link-local or cloud metadata address"
+    end
   end
 
   class GuardedHTTP < Net::HTTP

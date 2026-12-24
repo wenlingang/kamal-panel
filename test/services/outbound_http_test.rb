@@ -15,7 +15,7 @@ class OutboundHttpTest < ActiveSupport::TestCase
 
   test "a URL naming a metadata address is refused before any connection" do
     [ "http://169.254.169.254/latest/meta-data/", "http://[fd00:ec2::254]/", "http://100.100.100.200/",
-      "https://[::ffff:a9fe:a9fe]/" ].each do |url|
+      "https://[::ffff:a9fe:a9fe]/", "http://2852039166/", "http://0xa9fea9fe/", "http://0251.0376.0251.0376/" ].each do |url|
       # Also behind a proxy: the literal is refused before Net::HTTP decides where to connect.
       with_env("http_proxy" => "http://127.0.0.1:9", "https_proxy" => "http://127.0.0.1:9") do
         error = assert_raises(OutboundHttp::BlockedAddressError) { OutboundHttp.request(:get, url, timeout: 1) }
