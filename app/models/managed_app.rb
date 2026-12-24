@@ -137,10 +137,16 @@ class ManagedApp < ApplicationRecord
   # deploy.yml itself comes from the repository at the version, so the source (which repository,
   # which file) is bound instead of the stored copy.
   def deploy_config_digest
-    parts = [ destination, kamal_hooks, kamal_secrets, config_from_git?, git_connection_id, repository, config_path ]
+    parts = deploy_config_source
     parts += [ config_yaml, destination_config_yaml ] unless config_from_git? && git_configured?
-    Digest::SHA256.hexdigest(parts.map(&:to_s).to_json)
+    config_hmac(parts)
   end
+
+  # Everything a queued deploy will run with, the stored deploy.yml included even when it comes from
+  # Git (it was adopted when the deploy was queued). RunActionJob compares it with the one taken at
+  # queue time: another deploy's adoption or an edit in between means this one would run something
+  # nobody asked for.
+  def run_config_digest = config_hmac(deploy_config_source + [ config_yaml, destination_config_yaml ])
 
   def deploy_block_reason(locale: I18n.locale, now: Time.current)
     if (freeze = DeployFreeze.active_for(self, now))
@@ -221,6 +227,17 @@ class ManagedApp < ApplicationRecord
   end
 
   private
+    def deploy_config_source
+      [ destination, kamal_hooks, kamal_secrets, config_from_git?, git_connection_id, repository, config_path ]
+    end
+
+    # Keyed, not a bare SHA256: the digests sit in the database, and a plain hash of the secrets
+    # would let anyone who can read it test guesses offline.
+    def config_hmac(parts)
+      key = Rails.application.key_generator.generate_key("kamal-panel/deploy-config-digest", 32)
+      OpenSSL::HMAC.hexdigest("SHA256", key, parts.map(&:to_s).to_json)
+    end
+
     def config_yaml_must_parse
       return if config_yaml.blank?
       return if errors[:destination].any? # destination is already invalid; no need to trigger another parse
