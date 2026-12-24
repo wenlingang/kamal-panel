@@ -60,16 +60,40 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to new_session_path
   end
 
-  test "guessing one account's password is limited across addresses" do
-    20.times do |i|
+  def guess_from_many_addresses(times)
+    times.times do |i|
       post session_path, params: { email_address: @user.email_address, password: "wrong" },
                          headers: { "REMOTE_ADDR" => "10.0.#{i / 200}.#{i % 200 + 1}" }
     end
+  end
+
+  test "guessing one account's password is limited across addresses" do
+    guess_from_many_addresses(SessionsController::ACCOUNT_FAILURES)
     post session_path, params: { email_address: @user.email_address.upcase, password: "password" },
                        headers: { "REMOTE_ADDR" => "10.9.9.9" }
 
     assert_redirected_to new_session_path
     assert_nil cookies[:session_id]
+  end
+
+  test "a browser that signed in to the account before still gets in while it is being guessed" do
+    post session_path, params: { email_address: @user.email_address, password: "password" }
+    delete session_path
+
+    guess_from_many_addresses(SessionsController::ACCOUNT_FAILURES)
+    post session_path, params: { email_address: @user.email_address, password: "password" },
+                       headers: { "REMOTE_ADDR" => "10.9.9.9" }
+
+    assert_redirected_to root_path
+  end
+
+  test "successful sign-ins don't count toward the account limit" do
+    (SessionsController::ACCOUNT_FAILURES + 1).times do |i|
+      post session_path, params: { email_address: @user.email_address, password: "password" },
+                         headers: { "REMOTE_ADDR" => "10.1.0.#{i + 1}" }
+      assert_redirected_to root_path
+      delete session_path
+    end
   end
 
   test "the session cookie is Secure over HTTPS" do
