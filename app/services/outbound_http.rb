@@ -25,6 +25,7 @@ module OutboundHttp
     "fe80::/10",        # IPv6 link-local
     "fd00:ec2::254/128" # AWS metadata over IPv6
   ].map { |cidr| IPAddr.new(cidr) }.freeze
+  NAT64 = IPAddr.new("64:ff9b::/96")
 
   NETWORK_ERRORS = [
     Timeout::Error, SocketError, SystemCallError, IOError, EOFError, OpenSSL::SSL::SSLError,
@@ -62,68 +63,47 @@ module OutboundHttp
     raise Error, "#{e.class}: #{e.message}"
   end
 
-  # Connects to an address that passed the check rather than resolving the name again, so a DNS
-  # answer that changes between the check and the connect can't slip a metadata address in. The
-  # name still goes out as Host and TLS SNI, and the certificate is verified against it. Like a
-  # plain socket open, the next address is tried when one can't be reached (an AAAA record on a
-  # host without IPv6); only the connect is retried, never a request that was sent.
+  # Net::HTTP connects as usual (Happy Eyeballs across the name's addresses), then the address it
+  # actually reached is checked before anything is sent; that also covers a name whose DNS answer
+  # changes between lookups. A URL naming an IP is checked before connecting, proxy or not. Behind
+  # an HTTP proxy (http_proxy/https_proxy) the peer is the proxy, so a name resolving to metadata
+  # there is the proxy's to refuse.
   def perform(uri, request, timeout, cert_store: nil)
-    http = Net::HTTP.new(uri.host, uri.port)
+    check_literal!(uri.hostname)
+    http = GuardedHTTP.new(uri.host, uri.port)
     http.use_ssl = uri.scheme == "https"
     http.open_timeout = http.read_timeout = http.ssl_timeout = timeout
     http.cert_store = cert_store if cert_store
-    # Behind an HTTP proxy (http_proxy/https_proxy) the proxy resolves and connects; the name may
-    # not even resolve here.
-    addresses = http.proxy? ? [ nil ] : allowed_addresses(uri.hostname, timeout)
-    connect(http, addresses)
-    begin
-      http.request(request)
-    ensure
-      http.finish if http.started?
-    end
+    http.start { http.request(request) }
   end
 
-  CONNECT_ERRORS = [ Errno::ECONNREFUSED, Errno::EHOSTUNREACH, Errno::ENETUNREACH, Errno::EADDRNOTAVAIL,
-                     Net::OpenTimeout ].freeze
-
-  def connect(http, addresses)
-    addresses.each_with_index do |address, index|
-      http.ipaddr = address if address
-      return http.start
-    rescue *CONNECT_ERRORS
-      raise if index == addresses.size - 1
-    end
+  def check_literal!(host)
+    ip = IPAddr.new(host.to_s.sub(/%.*\z/, ""))
+  rescue IPAddr::InvalidAddressError
+    nil
+  else
+    raise BlockedAddressError, "#{host} is a link-local or cloud metadata address" if blocked?(ip.to_s)
   end
 
-  # Refuses when any address is blocked, not just the first: a round-robin answer must not pass on
-  # one try and hit metadata on the next.
-  def allowed_addresses(host, timeout)
-    addresses = resolve(host, timeout)
-    raise SocketError, "#{host}: no address" if addresses.empty?
+  class GuardedHTTP < Net::HTTP
+    private
+      def connect
+        super
+        return if proxy?
 
-    if (blocked = addresses.find { |address| blocked?(address) })
-      raise BlockedAddressError, "#{host} resolves to #{blocked}, a link-local or cloud metadata address"
-    end
-    addresses
-  end
+        peer = @socket.io.to_io.remote_address.ip_address
+        return unless OutboundHttp.blocked?(peer)
 
-  def resolve(host, timeout)
-    return [ IPAddr.new(host).to_s ] if ip_literal?(host)
-
-    Addrinfo.getaddrinfo(host, nil, nil, :STREAM, timeout:).map(&:ip_address).uniq
+        @socket.close
+        raise BlockedAddressError, "#{address} resolves to #{peer}, a link-local or cloud metadata address"
+      end
   end
 
   def blocked?(address)
     ip = IPAddr.new(address.to_s.sub(/%.*\z/, ""))
     ip = ip.native # ::ffff:169.254.169.254 is the IPv4 address
+    ip = IPAddr.new(ip.to_i & 0xffff_ffff, Socket::AF_INET) if NAT64.include?(ip) # 64:ff9b::a9fe:a9fe
     BLOCKED_NETWORKS.any? { |network| network.family == ip.family && network.include?(ip) }
-  end
-
-  def ip_literal?(host)
-    IPAddr.new(host)
-    true
-  rescue IPAddr::InvalidAddressError
-    false
   end
 
   # nil without extra certificates, so Net::HTTP keeps its own default store.
