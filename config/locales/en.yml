@@ -75,6 +75,8 @@ en:
               invalid_format: must be a repository path, like acme/shop or group/subgroup/project
             git_branch:
               invalid_format: is not a valid branch name
+            public_name:
+              required_when_public: is required to show the app on the status page, which never shows the internal name
         git_connection:
           attributes:
             token:

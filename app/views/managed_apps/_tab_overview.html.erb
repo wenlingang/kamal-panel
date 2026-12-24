@@ -130,6 +130,52 @@
       </div>
     </section>
   </div>
+
+  <%# Trust on first use (Collectors::KnownHosts): the key each host showed the first time. A changed key
+      stops collection, logs and backups on that host until an admin resets it here. %>
+  <% ssh_options = managed_app.parsed_config.ssh_options %>
+  <% host_keys = SshHostKey.where(host: managed_app.parsed_config.all_hosts.map { |h| SshHostKey.host_alias(h, ssh_options) }).group_by(&:host) %>
+  <section class="section host-keys">
+    <h2><%= t("managed_apps.show.host_keys") %></h2>
+    <div class="panel panel-flush">
+      <p class="hint panel-note"><%= t("managed_apps.show.host_keys_hint") %></p>
+      <table>
+        <thead>
+          <tr>
+            <th><%= t("managed_apps.show.host") %></th>
+            <th><%= t("managed_apps.show.host_key_fingerprint") %></th>
+            <th><%= t("managed_apps.show.host_key_recorded_at") %></th>
+            <%= allowed_to(:configure, managed_app) do %><th></th><% end %>
+          </tr>
+        </thead>
+        <tbody>
+          <% managed_app.parsed_config.all_hosts.each do |host| %>
+            <% keys = host_keys[SshHostKey.host_alias(host, ssh_options)] || [] %>
+            <tr>
+              <td class="mono"><%= host %></td>
+              <td class="mono">
+                <% if keys.any? %>
+                  <%= safe_join(keys.map { |key| "#{key.key_type} #{key.fingerprint}" }, tag.br) %>
+                <% else %>
+                  <%= placeholder(t("managed_apps.show.host_key_none")) %>
+                <% end %>
+              </td>
+              <td><%= keys.any? ? l(keys.map(&:created_at).min, format: :short) : "—" %></td>
+              <%= allowed_to(:configure, managed_app) do %>
+                <td>
+                  <% if keys.any? %>
+                    <%= button_to t("managed_apps.show.host_key_reset"), managed_app_host_key_path(managed_app, ssh_host: host), method: :delete,
+                                  class: "btn-quiet btn-danger",
+                                  form: { data: { turbo_confirm: t("managed_apps.show.host_key_reset_confirm", host:), confirm_danger: true } } %>
+                  <% end %>
+                </td>
+              <% end %>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </section>
 <% end %>
 
 <%# Config-free, so it renders in both branches above. The heartbeat caption links here. %>

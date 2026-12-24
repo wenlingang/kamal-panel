@@ -56,4 +56,16 @@ class ManagedAppTest < ActiveSupport::TestCase
     assert_nil app.ssh_credential
     assert_nil app.registry_credential
   end
+
+  test "going public on the status page needs a public name, apps already public keep saving" do
+    app = ManagedApp.create!(name: "blog-public", config_yaml: valid_yaml)
+
+    assert_not app.update(public_status: true)
+    assert app.errors[:public_name].any?
+    assert app.update(public_status: true, public_name: "Blog")
+    assert_not app.update(public_name: "")
+
+    app.update_columns(public_name: nil)
+    assert app.reload.update(name: "blog-renamed", public_name: "")
+  end
 end

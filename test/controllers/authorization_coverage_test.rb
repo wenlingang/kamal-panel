@@ -65,6 +65,10 @@ class AuthorizationCoverageTest < ActiveSupport::TestCase
     "app/controllers/deploy_pauses_controller.rb" => [
       "require_permission!(:act, managed_app)"
     ],
+    # Forgetting a recorded SSH host key is admin-only (configure?).
+    "app/controllers/host_keys_controller.rb" => [
+      "require_permission!(:configure, managed_app)"
+    ],
     "app/controllers/deploy_approvals_controller.rb" => [
       "require_permission!(:act, @managed_app)",
       "@approval.approvable_by?(Current.user)"

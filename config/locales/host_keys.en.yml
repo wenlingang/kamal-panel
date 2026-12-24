@@ -1,0 +1,24 @@
+# SSH host keys recorded on first connection (trust on first use).
+en:
+  collectors:
+    host_key_mismatch: "The host key differs from the one recorded on first connection, so the connection was refused; someone may be impersonating this host (%{detail}). If the host was really reinstalled or its key rotated, an admin can reset it under \"Host keys\" on the app overview."
+
+  flash:
+    host_key:
+      reset: Reset the host key for %{host}. The next connection records the new key.
+      unknown_host: That host is not in the app's config.
+
+  audit:
+    actions:
+      host_key:
+        reset: Reset host key
+
+  managed_apps:
+    show:
+      host_keys: Host keys
+      host_keys_hint: The panel records each host's key fingerprint on its first SSH connection and refuses the host if the key changes later (collection, logs and backups stop). After reinstalling a host or rotating its key, an admin resets it here. kamal's own SSH connections during deploys are not managed here.
+      host_key_fingerprint: Fingerprint
+      host_key_recorded_at: Recorded
+      host_key_none: Not connected yet
+      host_key_reset: Reset
+      host_key_reset_confirm: Reset the host key for %{host}? The next connection trusts whatever key it shows, so first make sure the host really was reinstalled or its key rotated.

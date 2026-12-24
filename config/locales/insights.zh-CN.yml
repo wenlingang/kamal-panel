@@ -58,7 +58,7 @@ zh-CN:
       public_status: 在公开状态页上展示这个应用
       public_status_hint: 任何人无需登录即可打开，只显示下面的名称和是否正常，不会显示主机、版本或日志：
       public_name: 状态页上的名称
-      public_name_hint: 留空则使用应用名。
+      public_name_hint: 公开时必填，状态页不会显示应用的内部名称。
     show:
       title: 服务状态
       overall:

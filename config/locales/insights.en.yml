@@ -64,7 +64,7 @@ en:
       public_status: List this app on the public status page
       public_status_hint: "Anyone can open it without signing in. It shows only the name below and whether the app is up, never hosts, versions or logs:"
       public_name: Name on the status page
-      public_name_hint: Empty to use the app's name.
+      public_name_hint: Required when the app is public. The status page never shows the app's internal name.
     show:
       title: Status
       overall:

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_24_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_24_130000) do
   create_table "alert_events", force: :cascade do |t|
     t.integer "alert_rule_id", null: false
     t.datetime "created_at", null: false
@@ -426,6 +426,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_120000) do
     t.string "user_agent"
     t.integer "user_id", null: false
     t.index ["user_id"], name: "index_sessions_on_user_id"
+  end
+
+  create_table "ssh_host_keys", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.string "fingerprint", null: false
+    t.string "host", null: false
+    t.string "key_type", null: false
+    t.text "public_key", null: false
+    t.datetime "updated_at", null: false
+    t.index ["host", "key_type"], name: "index_ssh_host_keys_on_host_and_key_type", unique: true
   end
 
   create_table "status_samples", force: :cascade do |t|

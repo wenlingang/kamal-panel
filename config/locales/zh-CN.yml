@@ -70,6 +70,8 @@ zh-CN:
               invalid_format: 只能是仓库路径，形如 acme/shop 或 group/subgroup/project
             git_branch:
               invalid_format: 不是合法的分支名
+            public_name:
+              required_when_public: 公开到状态页时必须填写，状态页不会显示应用的内部名称
         git_connection:
           attributes:
             token:

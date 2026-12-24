@@ -40,6 +40,8 @@ Rails.application.routes.draw do
     # Release guardrails: resuming deploys paused by a rollback, and deciding a protected app's
     # pending deploy.
     resource :deploy_pause, only: [ :destroy ]
+    # Forget a recorded SSH host key (trust on first use) after a host was reinstalled.
+    resource :host_key, only: [ :destroy ]
     resources :deploy_approvals, only: [] do
       post :approve, on: :member
       post :reject, on: :member
