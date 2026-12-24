@@ -60,10 +60,12 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to new_session_path
   end
 
-  def guess_from_many_addresses(times)
+  # From this test's browser, or from another one (an attacker's, without this browser's cookies).
+  def guess_from_many_addresses(times, browser: self)
+    email = @user.email_address
     times.times do |i|
-      post session_path, params: { email_address: @user.email_address, password: "wrong" },
-                         headers: { "REMOTE_ADDR" => "10.0.#{i / 200}.#{i % 200 + 1}" }
+      browser.post session_path, params: { email_address: email, password: "wrong" },
+                                 headers: { "REMOTE_ADDR" => "10.0.#{i / 200}.#{i % 200 + 1}" }
     end
   end
 
@@ -80,11 +82,35 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
     post session_path, params: { email_address: @user.email_address, password: "password" }
     delete session_path
 
-    guess_from_many_addresses(SessionsController::ACCOUNT_FAILURES)
+    guess_from_many_addresses(SessionsController::ACCOUNT_FAILURES, browser: open_session)
     post session_path, params: { email_address: @user.email_address, password: "password" },
                        headers: { "REMOTE_ADDR" => "10.9.9.9" }
 
     assert_redirected_to root_path
+  end
+
+  test "a known browser has a limit of its own" do
+    post session_path, params: { email_address: @user.email_address, password: "password" }
+    delete session_path
+
+    guess_from_many_addresses(SessionsController::ACCOUNT_FAILURES)
+    post session_path, params: { email_address: @user.email_address, password: "password" },
+                       headers: { "REMOTE_ADDR" => "10.9.9.9" }
+
+    assert_redirected_to new_session_path
+  end
+
+  test "changing the password forgets the browsers that knew the old one" do
+    post session_path, params: { email_address: @user.email_address, password: "password" }
+    delete session_path
+    @user.update!(password: "another-secret-123")
+
+    # Guesses from elsewhere, then this browser (no longer known) is limited like any other.
+    Rails.cache.write("sessions/failures/#{Digest::SHA256.hexdigest(@user.email_address)}",
+                      SessionsController::ACCOUNT_FAILURES, expires_in: 1.minute)
+    post session_path, params: { email_address: @user.email_address, password: "another-secret-123" }
+
+    assert_redirected_to new_session_path
   end
 
   test "successful sign-ins don't count toward the account limit" do
