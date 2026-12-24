@@ -1,0 +1,24 @@
+# SSH host keys recorded on first connection (trust on first use).
+zh-CN:
+  collectors:
+    host_key_mismatch: 主机公钥和面板首次连接时记录的不一致，已拒绝连接，可能有人冒充这台主机（%{detail}）。确认主机确实重装过或换过密钥后，请管理员在应用概览的“主机指纹”里重置。
+
+  flash:
+    host_key:
+      reset: 已重置 %{host} 的主机指纹，下次连接时会记录新的指纹。
+      unknown_host: 这台主机不在应用的配置里。
+
+  audit:
+    actions:
+      host_key:
+        reset: 重置主机指纹
+
+  managed_apps:
+    show:
+      host_keys: 主机指纹
+      host_keys_hint: 面板第一次 SSH 连接每台主机时记下它的公钥指纹，之后指纹变了就拒绝连接（采集、日志、备份都会停）。主机重装或换过密钥后，由管理员在这里重置。kamal 部署自己的 SSH 连接不受这里管理。
+      host_key_fingerprint: 指纹
+      host_key_recorded_at: 记录时间
+      host_key_none: 尚未连接
+      host_key_reset: 重置
+      host_key_reset_confirm: 重置 %{host} 的主机指纹？下次连接会直接信任它出示的新公钥，请先确认主机确实重装过或换过密钥。

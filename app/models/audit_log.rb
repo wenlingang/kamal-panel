@@ -29,6 +29,7 @@ class AuditLog < ApplicationRecord
     deploy_freeze.create deploy_freeze.end deploy_pause.resume
     deploy_approval.request deploy_approval.approve deploy_approval.reject
     mcp.enable mcp.disable api_token.create api_token.revoke
+    host_key.reset
   ].freeze
 
   # Deploy action names are defined by the closed action set itself and are not re-copied here.

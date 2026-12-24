@@ -103,7 +103,11 @@ module Collectors
       # Regardless of the total time for connect + auth, wrap it in a Timeout here as an overall
       # deadline.
       def connect(host)
-        Timeout.timeout(connect_timeout) { Net::SSH.start(host, ssh_user, **net_ssh_options) }
+        Timeout.timeout(connect_timeout) do
+          Net::SSH.start(host, ssh_user, **net_ssh_options, host_key_alias: SshHostKey.host_alias(host, ssh_options))
+        end
+      rescue Net::SSH::HostKeyMismatch => e
+        raise Net::SSH::HostKeyMismatch, I18n.t("collectors.host_key_mismatch", detail: e.message)
       end
 
       # When going through a jump host, the socket is the IO of a subprocess wrapped by IO.popen,
@@ -121,7 +125,10 @@ module Collectors
           key_data: [ managed_app.ssh_credential&.value ].compact,
           keys_only: true,
           auth_methods: [ "publickey" ],
-          verify_host_key: :never,
+          # Trust on first use: a host showing a different key later is refused (a man in the middle
+          # could fake collection results, lock state, or the backup dump we upload).
+          verify_host_key: :accept_new,
+          known_hosts: Collectors::KnownHosts,
           timeout: connect_timeout,
           non_interactive: true,
           # Explicitly turn off net-ssh reading ~/.ssh/config (and /etc/ssh_config).

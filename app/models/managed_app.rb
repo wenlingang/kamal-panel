@@ -26,6 +26,12 @@ class ManagedApp < ApplicationRecord
 
   validates :name, presence: true, uniqueness: true
   validates :config_yaml, presence: true
+  # The anonymous /status page would otherwise show the internal name (often an environment or a
+  # customer). Checked only when going public or editing the name, so apps made public before this
+  # rule keep saving from jobs.
+  normalizes :public_name, with: ->(value) { value.strip.presence }
+  validates :public_name, presence: { message: :required_when_public },
+                          if: -> { public_status? && (will_save_change_to_public_status? || will_save_change_to_public_name?) }
   validate :config_yaml_must_parse
   validate :ssh_credential_must_be_valid
   validate :kamal_hooks_must_be_valid
