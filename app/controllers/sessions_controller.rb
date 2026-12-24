@@ -3,8 +3,9 @@ class SessionsController < ApplicationController
   rate_limit to: 10, within: 3.minutes, only: :create, with: -> { redirect_to new_session_path, alert: I18n.t("flash.rate_limited") }
 
   # Per account too: the per-IP limit alone lets someone with many addresses keep guessing one
-  # account's password. Only failures count, and a browser that has signed in to the account before
-  # is let through, so someone guessing can't lock its owner out.
+  # account's password. Only failures count. A browser that signed in to the account before (with
+  # its current password) has a counter of its own, so someone guessing elsewhere can't lock its
+  # owner out, and that browser can't guess without limit either.
   ACCOUNT_FAILURES = 20
   ACCOUNT_WINDOW = 15.minutes
 
@@ -39,21 +40,34 @@ class SessionsController < ApplicationController
   end
 
   private
-    def failures_key(email) = "sessions/failures/#{Digest::SHA256.hexdigest(email)}"
+    def failures_key(email, device = nil)
+      "sessions/failures/#{Digest::SHA256.hexdigest([ email, device ].compact.join("/"))}"
+    end
 
     def account_limited?(email)
-      return false if Rails.cache.read(failures_key(email)).to_i < ACCOUNT_FAILURES
-
-      known = cookies.signed[:known_account]
-      known.blank? || known != User.find_by(email_address: email)&.id
+      Rails.cache.read(failures_key(email, known_device(email))).to_i >= ACCOUNT_FAILURES
     end
 
     def count_failure(email)
-      Rails.cache.increment(failures_key(email), 1, expires_in: ACCOUNT_WINDOW)
+      [ nil, known_device(email) ].uniq.each do |device|
+        Rails.cache.increment(failures_key(email, device), 1, expires_in: ACCOUNT_WINDOW)
+      end
+    end
+
+    # The device id from this browser's known_account cookie, when it was set for this account and
+    # its current password: a password change (or a cookie copied to another account) drops it.
+    def known_device(email)
+      user_id, device, salt = cookies.signed[:known_account]
+      return nil if device.blank?
+
+      user = User.find_by(email_address: email)
+      device if user && user.id == user_id && ActiveSupport::SecurityUtils.secure_compare(user.password_salt.last(10), salt.to_s)
     end
 
     def remember_device_for(user)
-      cookies.signed[:known_account] = { value: user.id, expires: 1.year, httponly: true, same_site: :lax,
-                                         secure: request.ssl? }
+      user_id, device, = cookies.signed[:known_account]
+      device = SecureRandom.hex(16) unless user_id == user.id && device.present?
+      cookies.signed[:known_account] = { value: [ user.id, device, user.password_salt.last(10) ], expires: 1.year,
+                                         httponly: true, same_site: :lax, secure: request.ssl? }
     end
 end
