@@ -6,11 +6,11 @@ require "net/ssh"
 module Collectors
   module KnownHosts
     def self.search_for(host, options = {})
-      keys = SshHostKey.where(host:).filter_map do |record|
+      # Fail closed: a record we cannot read must not turn the host back into "never seen".
+      keys = SshHostKey.where(host:).map do |record|
         record.to_key
-      rescue StandardError => e
-        Rails.logger.error("[Collectors::KnownHosts] 无法解析 #{host} 记录的主机公钥：#{e.class}: #{e.message}")
-        nil
+      rescue StandardError, NotImplementedError => e
+        raise Net::SSH::Exception, "#{host} 记录的主机公钥无法解析（#{e.class}），请管理员在应用概览里重置主机指纹"
       end
       Net::SSH::HostKeys.new(keys, host, self, options)
     end

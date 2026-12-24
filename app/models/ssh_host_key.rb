@@ -13,11 +13,25 @@ class SshHostKey < ApplicationRecord
     proxy.respond_to?(:jump_proxies) ? "#{name} via #{proxy.jump_proxies}" : name
   end
 
+  # Only reached when net-ssh found no key for the host. Another connection may have recorded one
+  # in the meantime: anything but the very same key is a mismatch, never a second trusted key.
   def self.remember!(host, key)
-    create_or_find_by!(host:, key_type: key.ssh_type) do |record|
-      record.public_key = [ key.to_blob ].pack("m0")
-      record.fingerprint = key.fingerprint("sha256")
+    blob = [ key.to_blob ].pack("m0")
+    mismatch = -> { Net::SSH::HostKeyMismatch.new("fingerprint #{key.fingerprint("sha256")} does not match for #{host.inspect}") }
+    other_type = -> { where(host:).where.not(key_type: key.ssh_type).exists? }
+    raise mismatch.call if other_type.call
+
+    record = create_or_find_by!(host:, key_type: key.ssh_type) do |new_record|
+      new_record.public_key = blob
+      new_record.fingerprint = key.fingerprint("sha256")
     end
+    raise mismatch.call if record.public_key != blob
+    if other_type.call
+      record.destroy if record.previously_new_record?
+      raise mismatch.call
+    end
+
+    record
   end
 
   def to_key

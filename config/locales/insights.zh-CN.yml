@@ -53,6 +53,7 @@ zh-CN:
       other: 有 %{count} 件事需要处理：
 
   status_pages:
+    unnamed: 未命名服务
     form:
       title: 公开状态页
       public_status: 在公开状态页上展示这个应用

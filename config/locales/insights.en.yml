@@ -59,6 +59,7 @@ en:
       other: "%{count} things need attention:"
 
   status_pages:
+    unnamed: Unnamed service
     form:
       title: Public status page
       public_status: List this app on the public status page
