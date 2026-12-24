@@ -59,4 +59,23 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
     get root_path
     assert_redirected_to new_session_path
   end
+
+  test "guessing one account's password is limited across addresses" do
+    20.times do |i|
+      post session_path, params: { email_address: @user.email_address, password: "wrong" },
+                         headers: { "REMOTE_ADDR" => "10.0.#{i / 200}.#{i % 200 + 1}" }
+    end
+    post session_path, params: { email_address: @user.email_address.upcase, password: "password" },
+                       headers: { "REMOTE_ADDR" => "10.9.9.9" }
+
+    assert_redirected_to new_session_path
+    assert_nil cookies[:session_id]
+  end
+
+  test "the session cookie is Secure over HTTPS" do
+    https!
+    post session_path, params: { email_address: @user.email_address, password: "password" }
+
+    assert_match(/session_id=[^;]+;.*secure/i, Array(response.headers["Set-Cookie"]).join("\n"))
+  end
 end

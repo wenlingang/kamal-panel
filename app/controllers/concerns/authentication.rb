@@ -49,7 +49,9 @@ module Authentication
       expires_at = Session.lifetime(remember:).from_now
       user.sessions.create!(user_agent: request.user_agent, ip_address: request.remote_ip, expires_at:).tap do |session|
         Current.session = session
-        cookie = { value: session.id, httponly: true, same_site: :lax }
+        # Secure whenever the request came over HTTPS (directly or via kamal-proxy), so the cookie
+        # never travels in the clear on a later plain-HTTP request to the same host.
+        cookie = { value: session.id, httponly: true, same_site: :lax, secure: request.ssl? }
         cookie[:expires] = expires_at if remember
         cookies.signed[:session_id] = cookie
       end
