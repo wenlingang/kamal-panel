@@ -1,4 +1,5 @@
 require "test_helper"
+require "net/ssh/proxy/jump"
 
 # Trust on first use without a real SSH server: drive net-ssh's own :accept_new verifier against
 # the database-backed store, the way Net::SSH::Transport::Session does.
@@ -45,5 +46,20 @@ class Collectors::KnownHostsTest < ActiveSupport::TestCase
 
     verify("10.0.0.1", @key)
     assert verify("[10.0.0.1]:2222", @other)
+  end
+
+  test "a record that cannot be read fails closed instead of trusting a new key" do
+    SshHostKey.create!(host: "10.0.0.3", key_type: "ssh-rsa", public_key: "bm90IGEga2V5", fingerprint: "SHA256:x")
+
+    assert_raises(Net::SSH::Exception) { verify("10.0.0.3", @key) }
+    assert_equal 1, SshHostKey.where(host: "10.0.0.3").count
+  end
+
+  test "a key recorded by a racing connection is not trusted alongside it" do
+    SshHostKey.remember!("10.0.0.4", @key)
+
+    assert_raises(Net::SSH::HostKeyMismatch) { SshHostKey.remember!("10.0.0.4", @other) }
+    assert_raises(Net::SSH::HostKeyMismatch) { SshHostKey.remember!("10.0.0.4", OpenSSL::PKey::EC.generate("prime256v1")) }
+    assert_equal 1, SshHostKey.where(host: "10.0.0.4").count
   end
 end
