@@ -121,6 +121,14 @@ class RunActionJob < ApplicationJob
       else
         event.update!(failed_at: Time.current)
       end
+      write_git_deployment(event)
+    end
+
+    # The result on GitHub / GitLab is a side record: failing to queue it must not fail the run.
+    def write_git_deployment(event)
+      WriteGitDeploymentJob.perform_later(event) if event.managed_app.git_connection&.write_deployments?
+    rescue StandardError => e
+      Rails.logger.error("[git deployment] 无法安排回写：#{e.class}: #{e.message}")
     end
 
     def claim_app(app, log, started)

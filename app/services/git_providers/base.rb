@@ -25,6 +25,11 @@ module GitProviders
 
     attr_reader :connection, :repository
 
+    # Writing a deploy's result back (GitConnection#write_deployments): providers that can
+    # implement create_deployment(sha:, ref:, environment:, success:, log_url:), which records a
+    # finished deployment and returns the page to see it on.
+    def supports_deployments? = respond_to?(:create_deployment)
+
     def commit_for_tag(tag) = tag.commit || commit(tag.sha)
 
     # The pull / merge requests these commits bring in, newest first, each once. Read from the
@@ -60,6 +65,17 @@ module GitProviders
       def cached(*parts, expires_in: CACHE_TTL, &)
         key = [ "git", connection.id, connection.updated_at.to_i, repository, *parts ].join("/")
         Rails.cache.fetch(key, expires_in:, &)
+      end
+
+      def post_json(path, body)
+        response = OutboundHttp.request(:post, "#{connection.api_url}#{path}", body: body.compact.to_json,
+                                        headers: auth_headers.merge("Accept" => accept_header, "Content-Type" => "application/json"),
+                                        ca_certificate: connection.ca_certificate)
+        handle(response)
+      rescue OutboundHttp::TlsError => e
+        raise Error.new(:tls, detail: e.message)
+      rescue OutboundHttp::Error => e
+        raise Error.new(:unreachable, detail: e.message)
       end
 
       def get_json(path, params = {})

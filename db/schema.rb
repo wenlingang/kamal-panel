@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_25_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_25_110000) do
   create_table "alert_events", force: :cascade do |t|
     t.integer "alert_rule_id", null: false
     t.datetime "created_at", null: false
@@ -244,6 +244,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_25_100000) do
     t.datetime "created_at", null: false
     t.string "destination"
     t.datetime "failed_at"
+    t.string "git_deployment_url"
     t.integer "managed_app_id", null: false
     t.datetime "observed_at"
     t.string "performer"
@@ -294,6 +295,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_25_100000) do
     t.text "token", null: false
     t.datetime "updated_at", null: false
     t.string "web_url", null: false
+    t.boolean "write_deployments", default: false, null: false
     t.index ["name"], name: "index_git_connections_on_name", unique: true
   end
 
