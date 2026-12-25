@@ -89,7 +89,7 @@ class AutoDeploy
       return [ :done, version ] unless claim(version)
 
       begin
-        result = managed_app.require_deploy_approval? ? request_approval(version, actor) : deploy(version, actor)
+        result = managed_app.require_deploy_approval? ? request_approval(version, actor) : deploy(version, commit.sha, actor)
       rescue StandardError
         release(version)
         raise
@@ -141,8 +141,8 @@ class AutoDeploy
       [ :approval_requested, version ]
     end
 
-    def deploy(version, actor)
-      if (alert = RepoConfigAdoption.call(managed_app, version, user: actor))
+    def deploy(version, sha, actor)
+      if (alert = RepoConfigAdoption.call(managed_app, version, user: actor, ref: sha))
         return [ :config_refused, alert ]
       end
 

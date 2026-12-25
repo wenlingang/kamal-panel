@@ -69,7 +69,8 @@ class RunActionJob < ApplicationJob
     raise if log.nil? || e.is_a?(Actions::Base::UnknownAction)
 
     Rails.logger.error("[action] 执行出错：#{e.class}: #{e.message}")
-    finish_blocked(log, started || Time.current, "执行出错：#{e.message}") if log.reload.result == "pending"
+    # Not NOT_RUN: Kamal may have started, so AutoDeploy must not take it for a refusal and retry it.
+    finish_blocked(log, started || Time.current, "执行出错：#{e.message}", command: "(执行出错)") if log.reload.result == "pending"
     finish_deploy_event(event, success: false) if event && event.reload.result == :running
   ensure
     release_app(app, log) if claimed
@@ -151,9 +152,9 @@ class RunActionJob < ApplicationJob
       true
     end
 
-    def finish_blocked(log, started, message)
+    def finish_blocked(log, started, message, command: NOT_RUN)
       broadcast_line(log, message)
-      log.finish!(result: "failure", command: NOT_RUN, output_digest: message,
+      log.finish!(result: "failure", command:, output_digest: message,
                   duration_ms: ((Time.current - started) * 1000).round)
       broadcast_result(log)
     end

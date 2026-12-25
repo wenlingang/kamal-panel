@@ -77,7 +77,11 @@ class AutoDeployTest < ActiveSupport::TestCase
     log.update_columns(result: "failure", command: RunActionJob::NOT_RUN, finished_at: 1.minute.ago)
     assert_equal :done, run_check
 
-    log.update_columns(finished_at: 10.minutes.ago)
+    # A run that failed after Kamal may have started is not a refusal.
+    log.update_columns(command: "(执行出错)", finished_at: 10.minutes.ago)
+    assert_equal :done, run_check
+
+    log.update_columns(command: RunActionJob::NOT_RUN)
     assert_equal :deployed, run_check
     assert_equal 2, AuditLog.where(action_name: "deploy").count
   end
