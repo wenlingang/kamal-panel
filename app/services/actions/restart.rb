@@ -4,6 +4,7 @@ module Actions
   class Restart < Base
     # Optional: one of the app's hosts, to restart there only (--hosts).
     def self.target_kind = :host
+    def self.requires_version? = true
 
     def cli_args
       args = [ "app", "boot", "--version", require_version! ]

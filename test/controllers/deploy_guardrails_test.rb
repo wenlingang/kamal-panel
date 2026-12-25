@@ -54,6 +54,49 @@ class DeployGuardrailsTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "a freeze refuses booting a version only a stopped container or one drifted host carries" do
+    app = ManagedApp.create!(name: "shop", config_yaml: file_fixture("two_host_deploy.yml").read)
+    observe = lambda do |host, version, status|
+      Observation.create!(managed_app: app, host: host, role: "web", container_name: "blog-web-#{version}",
+                          version: version, docker_status: status, reachable: true, observed_at: Time.current)
+    end
+    observe.("10.0.0.1", "v2", "running")
+    observe.("10.0.0.2", "v1", "exited")
+    DeployFreeze.create!(managed_app: app, starts_at: 1.minute.ago, reason: "release week")
+    sign_in_as @admin
+
+    # v1 is only on a stopped container: booting it everywhere would take 10.0.0.1 back to v1.
+    assert_refused { post managed_app_actions_path(app), params: { name: "restart", version: "v1" } }
+    assert_match "release week", flash[:alert]
+
+    # Drift: 10.0.0.2 runs v1 too, so neither version is the one a plain restart keeps.
+    Observation.where(managed_app: app, host: "10.0.0.2").delete_all
+    observe.("10.0.0.2", "v1", "running")
+    assert_refused { post managed_app_actions_path(app), params: { name: "restart", version: "v1" } }
+    assert_refused { post managed_app_actions_path(app), params: { name: "restart", version: "v2" } }
+  end
+
+  test "a freeze refuses restarting by stale data, which may predate a deploy made outside the panel" do
+    Observation.create!(managed_app: @managed_app, host: "127.0.0.1", role: "web",
+                        container_name: "blog-web-production-v1", version: "v1",
+                        docker_status: "running", reachable: true, observed_at: 2.days.ago)
+    DeployFreeze.create!(managed_app: @managed_app, starts_at: 1.minute.ago, reason: "release week")
+    sign_in_as @admin
+
+    assert_refused { post managed_app_actions_path(@managed_app), params: { name: "restart", version: "v1" } }
+    assert_match "release week", flash[:alert]
+  end
+
+  test "a protected app sends restarting onto another version to the deploy tab" do
+    @managed_app.update!(require_deploy_approval: true)
+    Observation.create!(managed_app: @managed_app, host: "127.0.0.1", role: "web",
+                        container_name: "blog-web-production-v1", version: "v1",
+                        docker_status: "exited", reachable: true, observed_at: Time.current)
+    sign_in_as @admin
+
+    assert_refused { post managed_app_actions_path(@managed_app), params: { name: "restart", version: "v1" } }
+  end
+
   test "a deploy queued before a freeze started is refused when it comes to run" do
     log = AuditLog.start!(user: @admin, managed_app: @managed_app, action_name: "deploy",
                           target_version: "v2", hosts: [ "127.0.0.1" ])
