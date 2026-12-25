@@ -1,5 +1,5 @@
 # Continuous deploy from the panel (ManagedApp#auto_deploy_enabled): when the newest commit of the
-# tracked branch has passed CI and its image is in the registry, deploy it the way a person pressing
+# repository's default branch has passed CI and its image is in the registry, deploy it the way a person pressing
 # deploy would. CI only builds and pushes; it needs no SSH key and no secrets.
 #
 # What stays in force: freezes and the pause after a rollback block it (it tries again once they're
@@ -12,6 +12,7 @@
 class AutoDeploy
   # Commit-versioned apps only: "newest" for tags would need a version order the panel doesn't have.
   SUPPORTED_FORMATS = %w[sha short_sha].freeze
+  RETRY_REFUSED_AFTER = 5.minutes
 
   def self.call(managed_app) = new(managed_app).call
 
@@ -53,11 +54,24 @@ class AutoDeploy
       return :unsupported_format unless SUPPORTED_FORMATS.include?(managed_app.version_format)
 
       client = managed_app.git_client
-      commit = client.commits(branch: managed_app.git_branch, limit: 1).first
+      # Always the default branch, never the app's git_branch: members may change that one, and the
+      # deploy runs as an admin (whose config adoption isn't limited to merged commits).
+      commit = client.commits(branch: client.default_branch, limit: 1).first
       return :no_commit if commit.nil?
 
       version = managed_app.version_for(sha: commit.sha)
-      return [ :done, version ] if version == managed_app.auto_deploy_version
+      if version == managed_app.auto_deploy_version
+        return [ :done, version ] unless refused_run_to_retry?
+
+        release(version)
+      end
+
+      # Before CI: a version someone already deployed by hand (and maybe rolled back since) is never
+      # deployed again by this.
+      if ManagedAppStatus.new(managed_app).sole_running_version == version
+        claim(version)
+        return [ :already_live, version ]
+      end
 
       case client.ci_status(commit.sha)
       when "success" then nil
@@ -66,11 +80,6 @@ class AutoDeploy
       else return [ :waiting_ci, version ]
       end
       return [ :waiting_image, version ] unless image_status(version) == :present
-
-      if ManagedAppStatus.new(managed_app).sole_running_version == version
-        claim(version)
-        return [ :already_live, version ]
-      end
       if (reason = managed_app.deploy_block_reason)
         return [ :blocked, reason ]
       end
@@ -91,8 +100,18 @@ class AutoDeploy
     end
 
     def release(version)
-      ManagedApp.where(id: managed_app.id, auto_deploy_version: version).update_all(auto_deploy_version: nil)
+      ManagedApp.where(id: managed_app.id, auto_deploy_version: version)
+                .update_all(auto_deploy_version: nil, auto_deploy_audit_log_id: nil)
       managed_app.auto_deploy_version = nil
+    end
+
+    # The deploy it started never ran: RunActionJob refused it (deploy lock held, lock state unknown,
+    # a freeze or pause begun while it was queued). Tried again, at most every RETRY_REFUSED_AFTER,
+    # so a lock that stays unreadable doesn't add an audit row every minute.
+    def refused_run_to_retry?
+      log = AuditLog.find_by(id: managed_app.auto_deploy_audit_log_id)
+      log.present? && log.result == "failure" && log.command == RunActionJob::NOT_RUN &&
+        log.finished_at.present? && log.finished_at <= RETRY_REFUSED_AFTER.ago
     end
 
     # Taken with a conditional update so two overlapping checks act on a version only once.
@@ -132,6 +151,7 @@ class AutoDeploy
       log = AuditLog.start!(user: actor, managed_app:, action_name: "deploy", target_version: action.target_version,
                             hosts: action.affected_hosts, config_digest: managed_app.run_config_digest)
       AuditLog.record_access!(user: actor, action_name: "auto_deploy.deploy", managed_app:, detail: version)
+      managed_app.update_columns(auto_deploy_audit_log_id: log.id)
       RunActionJob.perform_later(log.id)
       [ :deployed, version ]
     end

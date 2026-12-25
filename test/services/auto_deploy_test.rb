@@ -13,7 +13,11 @@ class AutoDeployTest < ActiveSupport::TestCase
       @ci = ci
     end
 
+    def default_branch = "main"
+
     def commits(branch: nil, limit: 30)
+      raise "auto deploy must only follow the default branch, got #{branch.inspect}" unless branch == "main"
+
       [ GitProviders::Commit.new(sha:, title: "t", message: "t", author_name: "a", author_avatar: nil,
                                  committed_at: Time.current, web_url: nil) ].first(limit)
     end
@@ -67,6 +71,27 @@ class AutoDeployTest < ActiveSupport::TestCase
     assert_equal 1, AuditLog.where(action_name: "deploy").count
   end
 
+  test "a deploy the run refused (lock held) is tried again after a while" do
+    assert_equal :deployed, run_check
+    log = AuditLog.where(action_name: "deploy").sole
+    log.update_columns(result: "failure", command: RunActionJob::NOT_RUN, finished_at: 1.minute.ago)
+    assert_equal :done, run_check
+
+    log.update_columns(finished_at: 10.minutes.ago)
+    assert_equal :deployed, run_check
+    assert_equal 2, AuditLog.where(action_name: "deploy").count
+  end
+
+  test "a version deployed by hand before its CI finished is not deployed again later" do
+    @client.ci = "pending"
+    running!(SHA)
+    assert_equal :already_live, run_check
+    Observation.where(managed_app: @app).delete_all
+    running!("old")
+    @client.ci = "success"
+    assert_no_enqueued_jobs(only: RunActionJob) { assert_equal :done, run_check }
+  end
+
   test "waits for CI and the image, and leaves a failed CI alone" do
     @client.ci = "pending"
     assert_equal :waiting_ci, run_check
@@ -115,14 +140,27 @@ class AutoDeployTest < ActiveSupport::TestCase
     assert_equal :approval_requested, run_check
     assert_equal [ "rejected", "pending" ], DeployApproval.order(:id).pluck(:status)
 
+    pending = DeployApproval.pending.sole
     @app.update_columns(auto_deploy_enabled: false)
-    assert_not DeployApproval.pending.sole.approvable_by?(users(:one))
+    assert_not pending.approvable_by?(users(:one))
+
+    @app.update_columns(auto_deploy_enabled: true)
+    Current.session = @admin.sessions.create!
+    @app.update!(auto_deploy_enabled: false)
+    @app.update!(auto_deploy_enabled: true)
+    Current.reset
+    assert_not DeployApproval.pending.exists?
   end
 
   test "stops when the admin it runs as is no longer one" do
     @admin.update_columns(role: "ops")
     assert_equal :actor_unavailable, run_check
     assert_not AuditLog.exists?(action_name: "deploy")
+  end
+
+  test "follows the default branch even when a member points the app at another branch" do
+    @app.update_columns(git_branch: "feature/x")
+    assert_equal :deployed, run_check
   end
 
   test "tag-versioned apps aren't supported" do

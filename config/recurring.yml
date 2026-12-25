@@ -49,7 +49,7 @@ production: &default
   weekly_summary:
     class: WeeklySummaryJob
     schedule: every monday at 9am
-  # Auto deploy (AutoDeploy): the apps that turned it on look for a newer commit whose CI passed and
+  # Auto deploy (AutoDeploy): the apps that turned it on look for a newer default-branch commit whose CI passed and
   # whose image is pushed. One Git listing, at most one CI and one registry call per app per run.
   auto_deploy:
     class: AutoDeployAllJob

@@ -8,6 +8,9 @@ class RunActionJob < ApplicationJob
   # the first. Expires after the CLI timeout in case the process dies without releasing it.
   RUNNING_TTL = KamalCli::Invocation::DEFAULT_TIMEOUT + 5.minutes
 
+  # The command recorded for a run that was refused before Kamal started (AutoDeploy retries those).
+  NOT_RUN = "(未执行)"
+
   def self.running_key(managed_app) = "run_action/running/#{managed_app.id}"
 
   def perform(audit_log_id)
@@ -150,7 +153,7 @@ class RunActionJob < ApplicationJob
 
     def finish_blocked(log, started, message)
       broadcast_line(log, message)
-      log.finish!(result: "failure", command: "(未执行)", output_digest: message,
+      log.finish!(result: "failure", command: NOT_RUN, output_digest: message,
                   duration_ms: ((Time.current - started) * 1000).round)
       broadcast_result(log)
     end
