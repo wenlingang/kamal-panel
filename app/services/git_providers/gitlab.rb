@@ -72,6 +72,7 @@ module GitProviders
     end
 
     def commit_url(sha) = "#{repo_web_url}/-/commit/#{segment(sha)}"
+    def change_request_url(number) = "#{repo_web_url}/-/merge_requests/#{number.to_i}"
     def tag_url(name) = "#{repo_web_url}/-/tags/#{segment(name)}"
     def compare_url(from, to) = "#{repo_web_url}/-/compare/#{segment(from)}...#{segment(to)}"
 
@@ -80,6 +81,16 @@ module GitProviders
       def project_path = "/projects/#{segment(repository)}"
 
       def auth_headers = { "PRIVATE-TOKEN" => token.to_s }
+
+      # Merge commit (and squash with a merge commit): "Merge branch 'x' into 'main'", the title
+      # on the body's first line, and "See merge request group/project!12" at the end. Only a
+      # request in this project counts; the path is compared without regard to case.
+      def change_request_reference(message)
+        match = message.match(/^See merge request (\S+)!(\d+)\s*$/)
+        return nil unless match && match[1].casecmp?(repository.to_s)
+
+        [ match[2], body_title(message) ]
+      end
 
       def worst(statuses)
         return "none" if statuses.empty?

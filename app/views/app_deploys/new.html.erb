@@ -79,6 +79,23 @@
 <% end %>
 
 <% if (comparison = preview.comparison) %>
+  <% if (requests = preview.change_requests).any? %>
+    <section class="section change-requests">
+      <div class="section-head">
+        <h2><%= t(".change_requests", count: requests.size) %></h2>
+      </div>
+      <div class="panel panel-flush">
+        <ul class="commit-list">
+          <% requests.each do |request| %>
+            <li>
+              <span class="mono hint">#<%= request.number %></span>
+              <%= link_to request.title, request.web_url, target: "_blank", rel: "noopener noreferrer" %>
+            </li>
+          <% end %>
+        </ul>
+      </div>
+    </section>
+  <% end %>
   <section class="section">
     <div class="section-head">
       <h2><%= t(".changes", count: comparison[:total]) %></h2>

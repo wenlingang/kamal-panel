@@ -26,6 +26,7 @@ module GitProviders
 
     # A tag only has a release page if someone made a release; the tree view always exists.
     def tag_url(name) = "#{repo_web_url}/tree/#{segment(name)}"
+    def change_request_url(number) = "#{repo_web_url}/pulls/#{number.to_i}"
 
     private
       # Gitee also takes ?access_token=, but a header keeps the token out of URLs (and so out of
@@ -33,5 +34,11 @@ module GitProviders
       def auth_headers = { "Authorization" => "token #{token}" }
 
       def accept_header = "application/json"
+
+      # Gitee's merge commit: "!12 Title" on the subject, "Merge pull request !12 from ..." below.
+      def change_request_reference(message)
+        match = message.lines.first.to_s.strip.match(/\A!(\d+)\s+(.+)\z/)
+        match && message.include?("Merge pull request !#{match[1]} ") ? [ match[1], match[2] ] : nil
+      end
   end
 end

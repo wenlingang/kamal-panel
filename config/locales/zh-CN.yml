@@ -978,6 +978,9 @@ zh-CN:
         ci_not_success: 这个版本的 CI 尚未通过（或无法查询）。
         image_missing: 镜像仓库里找不到这个版本的镜像，发布会在拉取镜像这一步失败。
         image_unknown: 无法确认镜像是否已推送（没有 registry 凭据，或镜像仓库暂时不可达）。
+      change_requests:
+        one: 包含 1 个 PR/MR
+        other: 包含 %{count} 个 PR/MR
       changes:
         one: 新增 1 个提交
         other: 新增 %{count} 个提交

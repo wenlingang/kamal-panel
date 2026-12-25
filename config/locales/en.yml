@@ -961,6 +961,9 @@ en:
         ci_not_success: CI hasn't passed for this version (or couldn't be checked).
         image_missing: The registry has no image for this version; the deploy would fail when pulling it.
         image_unknown: Can't confirm the image was pushed (no registry credential, or the registry is unreachable).
+      change_requests:
+        one: 1 pull / merge request
+        other: "%{count} pull / merge requests"
       changes:
         one: 1 new commit
         other: "%{count} new commits"
