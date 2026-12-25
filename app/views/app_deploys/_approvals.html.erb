@@ -1,37 +1,53 @@
-<%# A protected app's deploys waiting for a second person. Anyone who may deploy sees them; the requester
-    can't approve their own, but may withdraw it. locals: managed_app %>
+<%# Deploys and restarts waiting for a person: a protected app's deploys waiting for a second person, and
+    requests made through MCP waiting for someone to confirm them. Anyone who may deploy sees them; who may
+    approve is DeployApproval#approvable_by?, and the requester may always withdraw. locals: managed_app %>
+<% approvals = managed_app.deploy_approvals.pending.includes(:user, :api_token).order(:created_at).to_a %>
 <% if managed_app.require_deploy_approval? %>
   <p class="callout"><%= icon_tag("users", size: :sm) %> <%= t("guardrails.approvals.protected") %></p>
-  <% approvals = managed_app.deploy_approvals.pending.includes(:user).order(:created_at) %>
-  <% if approvals.any? %>
-    <section class="section deploy-approvals">
-      <h3><%= t("guardrails.approvals.title") %></h3>
-      <div class="panel panel-flush">
-        <table>
-          <tbody>
-            <% approvals.each do |approval| %>
-              <tr>
-                <td><%= version_link(managed_app, approval.target_version) %></td>
-                <td><%= t("guardrails.approvals.requested_by", name: approval.user.display_name,
-                                                               time: time_ago_in_words(approval.created_at)) %></td>
-                <td>
-                  <div class="row-actions">
-                    <% if approval.approvable_by?(Current.user) %>
-                      <%= button_to t("guardrails.approvals.approve"), approve_managed_app_deploy_approval_path(managed_app, approval),
-                                    class: "btn-primary", form: { data: { turbo_confirm: t("guardrails.approvals.approve_confirm",
-                                                                                           version: approval.target_version) } } %>
-                    <% else %>
-                      <span class="hint"><%= t("guardrails.approvals.own_request") %></span>
-                    <% end %>
-                    <%= button_to (approval.user_id == Current.user.id ? t("guardrails.approvals.withdraw") : t("guardrails.approvals.reject")),
-                                  reject_managed_app_deploy_approval_path(managed_app, approval), class: "btn-quiet" %>
-                  </div>
-                </td>
-              </tr>
-            <% end %>
-          </tbody>
-        </table>
-      </div>
-    </section>
-  <% end %>
+<% end %>
+<% if approvals.any? %>
+  <section class="section deploy-approvals">
+    <h3><%= approvals.all?(&:via_mcp?) ? t("guardrails.approvals.mcp_title") : t("guardrails.approvals.title") %></h3>
+    <div class="panel panel-flush">
+      <table>
+        <tbody>
+          <% approvals.each do |approval| %>
+            <tr>
+              <td>
+                <% if approval.restart? %>
+                  <%= t("guardrails.approvals.restart", version: approval.target_version) %>
+                <% else %>
+                  <%= version_link(managed_app, approval.target_version) %>
+                <% end %>
+              </td>
+              <td>
+                <%= t("guardrails.approvals.requested_by", name: approval.user.display_name,
+                                                           time: time_ago_in_words(approval.created_at)) %>
+                <% if approval.via_mcp? %>
+                  <span class="hint"><%= t("guardrails.approvals.via_mcp", token: approval.api_token.name) %></span>
+                <% end %>
+              </td>
+              <td>
+                <div class="row-actions">
+                  <% if approval.approvable_by?(Current.user) %>
+                    <% confirm = approval.restart? ? t("guardrails.approvals.confirm_restart", version: approval.target_version) :
+                                                     t("guardrails.approvals.approve_confirm", version: approval.target_version) %>
+                    <%= button_to (approval.via_mcp? ? t("guardrails.approvals.confirm") : t("guardrails.approvals.approve")),
+                                  approve_managed_app_deploy_approval_path(managed_app, approval),
+                                  class: "btn-primary", form: { data: { turbo_confirm: confirm } } %>
+                  <% elsif approval.via_mcp? && !approval.mcp_request_live? %>
+                    <span class="hint"><%= t("guardrails.approvals.mcp_stale") %></span>
+                  <% else %>
+                    <span class="hint"><%= t("guardrails.approvals.own_request") %></span>
+                  <% end %>
+                  <%= button_to (approval.user_id == Current.user.id ? t("guardrails.approvals.withdraw") : t("guardrails.approvals.reject")),
+                                reject_managed_app_deploy_approval_path(managed_app, approval), class: "btn-quiet" %>
+                </div>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </section>
 <% end %>

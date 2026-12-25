@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_24_130000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_25_090000) do
   create_table "alert_events", force: :cascade do |t|
     t.integer "alert_rule_id", null: false
     t.datetime "created_at", null: false
@@ -217,6 +217,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_130000) do
   end
 
   create_table "deploy_approvals", force: :cascade do |t|
+    t.string "action_name", default: "deploy", null: false
+    t.integer "api_token_id"
     t.integer "audit_log_id"
     t.string "config_digest"
     t.datetime "created_at", null: false
@@ -227,6 +229,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_130000) do
     t.string "target_version", null: false
     t.datetime "updated_at", null: false
     t.integer "user_id", null: false
+    t.index ["api_token_id"], name: "index_deploy_approvals_on_api_token_id"
     t.index ["audit_log_id"], name: "index_deploy_approvals_on_audit_log_id"
     t.index ["decided_by_id"], name: "index_deploy_approvals_on_decided_by_id"
     t.index ["managed_app_id"], name: "index_deploy_approvals_on_managed_app_id"
@@ -344,6 +347,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_130000) do
     t.datetime "last_hook_rejection_at"
     t.text "last_poll_error"
     t.datetime "last_poll_error_at"
+    t.boolean "mcp_actions_allowed", default: false, null: false
     t.string "name", null: false
     t.string "public_name"
     t.boolean "public_status", default: false, null: false
@@ -481,6 +485,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_130000) do
   add_foreign_key "backup_runs", "managed_apps"
   add_foreign_key "backup_runs", "users"
   add_foreign_key "container_metrics", "managed_apps"
+  add_foreign_key "deploy_approvals", "api_tokens", on_delete: :nullify
   add_foreign_key "deploy_approvals", "audit_logs"
   add_foreign_key "deploy_approvals", "managed_apps"
   add_foreign_key "deploy_approvals", "users"

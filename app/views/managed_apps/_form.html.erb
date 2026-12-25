@@ -213,6 +213,13 @@
           </label>
           <p class="hint"><%= t("guardrails.form.require_deploy_approval_hint") %></p>
         </div>
+        <div>
+          <label class="check-row">
+            <%= form.check_box :mcp_actions_allowed %>
+            <span><%= t("guardrails.form.mcp_actions_allowed") %></span>
+          </label>
+          <p class="hint"><%= t("guardrails.form.mcp_actions_allowed_hint") %></p>
+        </div>
       </div>
     </section>
   <% end %>

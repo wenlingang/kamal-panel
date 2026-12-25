@@ -20,6 +20,7 @@ zh-CN:
       not_approvable: 这条申请已处理，或者不能由你批准（不能批准自己的申请）。
       use_deploy_tab: 这个应用的部署需要第二个人确认，请从部署页提交。
       config_changed: 申请提交后，应用的配置、hooks 或 secrets 改过了。请驳回后重新申请，让批准人看到实际要执行的内容。
+      version_not_running: 申请重启的版本已经不在运行，不能再按这条申请重启。请驳回。
 
   audit:
     actions:
@@ -32,6 +33,7 @@ zh-CN:
         request: 申请部署
         approve: 批准部署
         reject: 驳回部署
+        mcp_request: 经 MCP 申请
 
   guardrails:
     paused_after_rollback: 已回滚到 %{version}，部署自动暂停，确认问题后再恢复。
@@ -61,10 +63,18 @@ zh-CN:
       withdraw: 撤回
       own_request: 等待他人批准
       submit: 提交部署申请
+      mcp_title: 等待确认的 MCP 申请
+      via_mcp: 经 MCP（令牌「%{token}」）
+      restart: 重启 %{version}
+      confirm: 确认执行
+      confirm_restart: 确认立即重启 %{version}？
+      mcp_stale: MCP 已关闭或令牌已失效，只能驳回
     form:
       title: 发布护栏
       require_deploy_approval: 部署需要第二个人批准
       require_deploy_approval_hint: 开启后，从面板发起的部署先成为申请，由申请人以外、有部署权限的人批准后才执行。回滚不受影响。
+      mcp_actions_allowed: 允许 MCP 提交部署和重启申请
+      mcp_actions_allowed_hint: 开启后，AI 客户端可以用个人令牌为这个应用申请部署或重启（只能重启正在运行的版本）。申请不会自动执行，要有部署权限的人在本页确认；开了「部署需要第二个人批准」时，仍需申请人以外的人确认。
 
   deploy_freezes:
     index:

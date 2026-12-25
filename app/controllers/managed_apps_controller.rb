@@ -111,7 +111,7 @@ class ManagedAppsController < ApplicationController
                                    :kamal_secrets, :kamal_hooks,
                                    :ssh_credential_id, :registry_credential_id,
                                    :git_connection_id, :public_status, :public_name, *GIT_FIELDS,
-                                   *GIT_CONFIG_FIELDS, :require_deploy_approval ])
+                                   *GIT_CONFIG_FIELDS, :require_deploy_approval, :mcp_actions_allowed ])
     end
 
     def update_params
@@ -119,7 +119,8 @@ class ManagedAppsController < ApplicationController
       permitted += CONFIG_FIELDS if configure?
       permitted += [ :ssh_credential_id, :registry_credential_id, :git_connection_id, *GIT_CONFIG_FIELDS ] if assign_credentials?
       # A second person for deploys is an admin decision: the developer it constrains can't lift it.
-      permitted << :require_deploy_approval if Current.user.admin?
+      # So is opening the app to MCP deploy and restart requests.
+      permitted += [ :require_deploy_approval, :mcp_actions_allowed ] if Current.user.admin?
 
       @update_params ||= params.expect(managed_app: permitted).tap do |attrs|
         # The clear checkboxes come outside managed_app[...], so they need the same gate.

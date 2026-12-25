@@ -99,11 +99,12 @@ class Api::McpControllerTest < ActionDispatch::IntegrationTest
     assert_equal(-32700, JSON.parse(response.body)["error"]["code"])
   end
 
-  test "lists the eight read-only tools" do
+  test "lists the read-only tools and the two request tools" do
     tools = rpc("tools/list")["result"]["tools"]
     assert_equal %w[list_apps get_app_status list_deploys get_action_run search_logs list_alerts get_host_metrics
-                    list_attention_items], tools.map { |tool| tool["name"] }
-    assert tools.all? { |tool| tool.dig("annotations", "readOnlyHint") }
+                    list_attention_items request_deploy request_restart get_action_request], tools.map { |tool| tool["name"] }
+    writing = tools.reject { |tool| tool.dig("annotations", "readOnlyHint") }.map { |tool| tool["name"] }
+    assert_equal %w[request_deploy request_restart], writing
   end
 
   test "list_apps and get_app_status describe the app" do
