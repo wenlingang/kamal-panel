@@ -5,7 +5,7 @@ zh-CN:
   api_tokens:
     index:
       title: API 令牌
-      subtitle: 个人令牌，让 MCP 客户端（Claude Code、Cursor）以你的身份只读查看面板。
+      subtitle: 个人令牌，让 MCP 客户端（Claude Code、Cursor）以你的身份查看面板；管理员开启的应用还可以申请部署和重启，要在面板确认后才执行。
       created_once: 现在复制这个令牌，之后不会再显示。
       claude_code_hint: 在 Claude Code 里添加：
       mcp_switch: MCP 端点
@@ -21,7 +21,7 @@ zh-CN:
       days:
         one: "%{count} 天"
         other: "%{count} 天"
-      read_only_hint: 只读：应用、状态、部署记录、日志、告警和指标，范围与你的角色在页面上能看到的一致；不包含任何密钥和 deploy.yml。
+      read_only_hint: 可以查看应用、状态、部署记录、日志、告警和指标，范围与你的角色在页面上能看到的一致，不包含任何密钥和 deploy.yml；对管理员开启了 MCP 申请的应用，可以申请部署和重启，要在部署页确认后才执行。
       create: 创建令牌
       mine: 我的令牌
       others: 其他成员的令牌

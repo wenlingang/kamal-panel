@@ -25,9 +25,9 @@ class McpActionRequestsTest < ActionDispatch::IntegrationTest
 
   def deploy_tab = managed_app_path(@app, tab: "deploy")
 
-  def running!(version)
+  def running!(version, docker_status: "running", at: Time.current)
     Observation.create!(managed_app: @app, host: "127.0.0.1", role: "web", container_name: "blog-web-production-#{version}",
-                        version:, docker_status: "running", reachable: true, observed_at: Time.current)
+                        version:, docker_status:, reachable: true, observed_at: at)
   end
 
   test "request_deploy creates a pending request and runs nothing until the requester confirms it in the panel" do
@@ -98,15 +98,22 @@ class McpActionRequestsTest < ActionDispatch::IntegrationTest
   end
 
   test "a restart whose version stopped running is refused at confirmation" do
-    observation = running!("abc1234")
+    running!("abc1234")
     call_tool("request_restart", { app: "blog" })
-    observation.update!(version: "zzz9999", container_name: "blog-web-production-zzz9999")
+    running!("zzz9999", at: 1.second.from_now)
 
     sign_in_as @developer
     assert_no_enqueued_jobs(only: RunActionJob) do
       post approve_managed_app_deploy_approval_path(@app, DeployApproval.sole)
     end
     assert DeployApproval.sole.pending?
+  end
+
+  test "a stopped app can't be restarted onto its old version" do
+    running!("abc1234", docker_status: "exited")
+    result = call_tool("request_restart", { app: "blog", version: "abc1234" })
+    assert result["isError"]
+    assert_equal 0, DeployApproval.count
   end
 
   test "a protected app still needs someone other than the requester" do
@@ -158,6 +165,14 @@ class McpActionRequestsTest < ActionDispatch::IntegrationTest
     sign_in_as @admin
     patch managed_app_path(@app), params: { managed_app: { name: "blog", mcp_actions_allowed: "1" } }
     assert @app.reload.mcp_actions_allowed?
+  end
+
+  test "a requester who lost the right to deploy the app takes the request back" do
+    call_tool("request_deploy", { app: "blog", version: "abc123" })
+    @app.members.delete(@developer)
+    sign_in_as @admin
+    assert_no_enqueued_jobs(only: RunActionJob) { post approve_managed_app_deploy_approval_path(@app, DeployApproval.sole) }
+    assert DeployApproval.sole.pending?
   end
 
   test "get_action_request hides requests of apps the user may not deploy" do

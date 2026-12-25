@@ -67,7 +67,7 @@ class DeployApprovalsController < ApplicationController
     def approve_restart
       action = Actions::Restart.new(@managed_app, target_version: @approval.target_version)
       action.validate!
-      unless ManagedAppStatus.new(@managed_app).versions.include?(@approval.target_version)
+      unless ManagedAppStatus.new(@managed_app).sole_running_version == @approval.target_version
         return redirect_to deploy_tab, alert: t("flash.deploy_approval.version_not_running")
       end
       return unless claim!

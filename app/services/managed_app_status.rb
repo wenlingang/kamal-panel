@@ -105,6 +105,20 @@ class ManagedAppStatus
     self.class.versions_of(observations)
   end
 
+  # The one version every configured host is running right now, or nil: what a plain restart boots.
+  # Stricter than #versions, which falls back to stopped containers on a host running none: booting
+  # one of those, or one version across hosts that run different ones, is a deploy in all but name.
+  def sole_running_version
+    return nil if stale? || unreachable?
+
+    running = observations.select { |o| RUNNING_STATUSES.include?(o.docker_status) }
+    hosts = managed_app.cached_app_hosts
+    return nil if hosts.empty? || (hosts - running.map(&:host)).any?
+
+    found = running.map(&:version).uniq
+    found.first if found.size == 1 && found.first.present?
+  end
+
   def observed_at
     return nil if any_configured_host_unobserved?
 

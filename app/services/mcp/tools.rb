@@ -364,7 +364,12 @@ module Mcp
         end
 
         def create_request!(app, action_name, version, config_digest)
-          approval = app.deploy_approvals.create!(user:, api_token:, action_name:, target_version: version, config_digest:)
+          approval = begin
+            app.deploy_approvals.create!(user:, api_token:, action_name:, target_version: version, config_digest:)
+          rescue ActiveRecord::RecordNotUnique
+            # Two calls racing past the check above: the partial unique index keeps one.
+            raise ToolError, "Another request for #{app.name} is already waiting for confirmation."
+          end
           AuditLog.record_access!(user:, action_name: "deploy_approval.mcp_request", managed_app: app,
                                   detail: "#{action_name} #{version}")
           RequestStatus.present(approval).merge(
@@ -407,8 +412,8 @@ module Mcp
     class RequestRestart < RequestBase
       self.tool_name = "request_restart"
       self.description = "Ask to restart an app's running version on all its hosts. This does not restart: it creates a " \
-                         "request that a person must confirm in the panel. version may be omitted when exactly one version " \
-                         "is running. Only for apps an admin allowed MCP requests for."
+                         "request that a person must confirm in the panel. Only when every host runs the same version; " \
+                         "version may be omitted. Only for apps an admin allowed MCP requests for."
       self.input_schema = {
         type: "object",
         properties: {
@@ -420,11 +425,14 @@ module Mcp
 
       def call
         app = find_requestable_app!
-        running = ManagedAppStatus.new(app).versions
-        version = version_arg.presence || (running.first if running.size == 1)
-        raise ToolError, "Pass version: running versions are #{running.join(', ').presence || 'unknown'}." if version.blank?
-        # Booting a version that isn't running would be a deploy in all but name.
-        raise ToolError, "#{version.first(64)} is not running. Running: #{running.join(', ').presence || 'none'}." unless running.include?(version)
+        # Booting a version that isn't running everywhere would be a deploy in all but name.
+        running = ManagedAppStatus.new(app).sole_running_version
+        if running.nil?
+          raise ToolError, "#{app.name} is not running one version on all its hosts (stopped, drifted, unreachable " \
+                           "or not observed recently), so it can't be restarted from here."
+        end
+        version = version_arg.presence || running
+        raise ToolError, "#{version.first(64)} is not the running version (#{running})." unless version == running
 
         Actions::Restart.new(app, target_version: version).validate!
         create_request!(app, "restart", version, app.run_config_digest)

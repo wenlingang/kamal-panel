@@ -98,13 +98,18 @@ Background jobs run in three workers by kind (`config/queue.yml`), each sized by
 variable: `JOB_THREADS` (collection, 3 by default), `ACTION_THREADS` (kamal actions, 2; each runs a
 ~100–150 MB kamal process) and `ALERT_THREADS` (alerting, 1).
 
-### MCP (read-only, off by default)
+### MCP (off by default)
 
 AI clients such as Claude Code and Cursor can read the panel over MCP: apps and their status,
 recent deploys and action output, container logs, alerts, host metrics and the needs-attention list.
 Everything is read-only and limited to what the token owner's role sees in the UI; deploy.yml,
 secrets, hooks, credentials and tokens are never returned. Log lines and command output come from
 your apps and are passed through as-is.
+
+For apps an admin opens to it (app settings → Release guardrails → "Let MCP request deploys and
+restarts"), `request_deploy` and `request_restart` create a request on the app's deploy tab. Nothing
+runs until someone who may deploy confirms it there; freezes, pauses and "Deploys need a second
+person's approval" still apply, and restart only boots the version every host is already running.
 
 1. An admin turns it on under the account menu → API tokens (MCP). While off, `/mcp` answers 404.
 2. Each member creates a personal token there (`kpm_…`, shown once, 30–365 days, revocable; an
