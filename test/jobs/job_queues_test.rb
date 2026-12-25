@@ -20,7 +20,8 @@ class JobQueuesTest < ActiveSupport::TestCase
     WeeklySummaryJob => "alerts",
     StatusPageSampleJob => "default",
     VerifyDeployJob => "alerts",
-    AutoDeployAllJob => "collect"
+    AutoDeployAllJob => "collect",
+    WriteGitDeploymentJob => "alerts"
   }.freeze
 
   test "every job runs on its own kind of queue" do

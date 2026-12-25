@@ -52,6 +52,16 @@
     </p>
   </div>
 
+  <% unless connection.gitee? %>
+    <div>
+      <label class="check-row">
+        <%= form.check_box :write_deployments %>
+        <span><%= t("git_connections.form.write_deployments") %></span>
+      </label>
+      <p class="hint"><%= t("git_connections.form.write_deployments_hint") %></p>
+    </div>
+  <% end %>
+
   <div class="form-actions">
     <%= form.submit t("common.save"), class: "btn-primary" %>
     <%= link_to t("git_connections.form.cancel"), git_connections_path, class: "btn" %>

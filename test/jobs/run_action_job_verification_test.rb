@@ -45,6 +45,14 @@ class RunActionJobVerificationTest < ActiveSupport::TestCase
     assert_predicate event, :failed?
   end
 
+  test "a finished deploy queues the Git write-back only when the connection has it on" do
+    assert_no_enqueued_jobs(only: WriteGitDeploymentJob) { run_deploy(0) }
+
+    connection = GitConnection.create!(name: "github", provider: "github", token: "ghp_token_1234", write_deployments: true)
+    @app.update!(git_connection: connection, repository: "acme/blog")
+    assert_enqueued_jobs(1, only: WriteGitDeploymentJob) { run_deploy(1) }
+  end
+
   private
     def with_stubbed_method(receiver, method_name, replacement)
       original = receiver.method(method_name)

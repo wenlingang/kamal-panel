@@ -49,6 +49,18 @@ module GitProviders
       end
     end
 
+    # A deployment, then its final status. auto_merge off and no required contexts: the panel
+    # reports what it ran; it doesn't ask GitHub to merge or to check CI again.
+    def create_deployment(sha:, ref:, environment:, success:, log_url:)
+      deployment = post_json("#{repo_path}/deployments",
+                             ref: sha, environment: environment, auto_merge: false, required_contexts: [],
+                             description: "kamal-panel (#{ref})")
+      post_json("#{repo_path}/deployments/#{deployment.fetch('id').to_i}/statuses",
+                state: success ? "success" : "failure", environment: environment, log_url: log_url,
+                description: "kamal-panel", auto_inactive: success)
+      "#{repo_web_url}/deployments/#{segment(environment)}"
+    end
+
     # The contents API answers a directory with an array; only a file (a Hash) has content.
     def file_content(path, ref:)
       cached("file", ref, path) do

@@ -1079,6 +1079,8 @@ zh-CN:
       token: Token
       token_hint: 只需要只读权限：GitHub 用 fine-grained token 勾选 Contents、Commit statuses 与 Checks 的只读；GitLab 用 read_api；Gitee 用勾选 user_info 与 projects 权限的私人令牌（Gitee 没有 CI 状态接口，不会显示 CI 状态）。保存后不再显示。
       token_keep: 留空则保留当前 token（%{hint}）。
+      write_deployments: 把面板发布的结果回写到 GitHub Deployments / GitLab 部署记录
+      write_deployments_hint: 面板执行的发布和回滚结束后，在仓库里记一条部署（环境名取 destination，没有时为 production），失败只记日志、不影响发布。需要 token 有写权限：GitHub 细粒度 token 勾 Deployments 读写（经典 token 要 repo），GitLab 要 api 权限且至少是 Developer。Gitee 没有部署接口。
       cancel: 取消
     new:
       title: 添加 Git 连接
