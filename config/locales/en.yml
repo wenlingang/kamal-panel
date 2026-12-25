@@ -1082,4 +1082,5 @@ en:
       not_found: repository %{repository} not found (or the token can't access it)
       http_status: the platform answered HTTP %{status}
       bad_response: the platform's answer couldn't be parsed
+      deployment_status: "Deployment %{id} was created but its result could not be written (%{detail}); the platform will show it as pending"
       tls: certificate check failed (%{detail}). If the self-hosted instance uses a self-signed or company CA certificate, add the CA to the connection

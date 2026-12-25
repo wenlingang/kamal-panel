@@ -55,9 +55,15 @@ module GitProviders
       deployment = post_json("#{repo_path}/deployments",
                              ref: sha, environment: environment, auto_merge: false, required_contexts: [],
                              description: "kamal-panel (#{ref})")
-      post_json("#{repo_path}/deployments/#{deployment.fetch('id').to_i}/statuses",
-                state: success ? "success" : "failure", environment: environment, log_url: log_url,
-                description: "kamal-panel", auto_inactive: success)
+      id = deployment["id"] or raise Error.new(:bad_response)
+      begin
+        post_json("#{repo_path}/deployments/#{id.to_i}/statuses",
+                  state: success ? "success" : "failure", environment: environment, log_url: log_url,
+                  description: "kamal-panel", auto_inactive: success)
+      rescue Error => e
+        # The deployment exists but stays pending on GitHub; name it so it can be found.
+        raise Error.new(:deployment_status, id: id.to_i, detail: e.message)
+      end
       "#{repo_web_url}/deployments/#{segment(environment)}"
     end
 

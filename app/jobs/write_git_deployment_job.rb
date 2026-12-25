@@ -4,7 +4,8 @@
 # deploy is untouched and only the log says so. Written once per deploy, never retried: a retry
 # after a lost answer would record the same deploy twice.
 class WriteGitDeploymentJob < ApplicationJob
-  queue_as :alerts
+  # Several round trips to a possibly slow platform: kept off the single-threaded alerts worker.
+  queue_as :default
 
   discard_on ActiveJob::DeserializationError
 

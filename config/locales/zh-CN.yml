@@ -1099,4 +1099,5 @@ zh-CN:
       not_found: 找不到仓库 %{repository}（或 token 无权访问它）
       http_status: 平台返回了 HTTP %{status}
       bad_response: 平台返回的内容无法解析
+      deployment_status: 部署记录 %{id} 已建好，但写入结果失败（%{detail}），平台上会一直显示进行中
       tls: 证书校验失败（%{detail}）。私有部署用了自签证书或内部 CA 的话，在连接设置里填上 CA 证书
