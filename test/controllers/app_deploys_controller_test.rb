@@ -281,7 +281,9 @@ class AppDeploysControllerTest < ActionDispatch::IntegrationTest
       "GET #{API}/commits/#{NEW}" => [ 200, commit_json(NEW, "Add search") ],
       "GET #{API}/compare/#{LIVE}...#{NEW}" =>
         [ 200, { commits: [ commit_json("s1", "Fix typo (#40)"), merge ], total_commits: 2, behind_by: 0 } ],
-      "HEAD #{REGISTRY}/#{NEW}" => [ 200 ]
+      "HEAD #{REGISTRY}/#{NEW}" => [ 200 ],
+      "GET #{CONTENTS}/deploy.yml?ref=#{NEW}" => [ 404 ],
+      "GET #{CONTENTS}/deploy.production.yml?ref=#{NEW}" => [ 404 ]
     }.merge(ci_routes(NEW, "success"))
     stub_http(routes) do
       get new_managed_app_deploy_path(@managed_app, version: NEW)

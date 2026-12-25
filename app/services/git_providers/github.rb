@@ -72,7 +72,8 @@ module GitProviders
       def accept_header = "application/vnd.github+json"
 
       # Merge commit: "Merge pull request #12 from owner/branch", title on the body's first line.
-      # Squash commit: "Title (#12)" on the subject line.
+      # Squash commit: "Title (#12)" on the subject line. A pushed commit that names an issue the
+      # same way is listed too (GitHub redirects /pull/N to the issue); the message can't tell them apart.
       def change_request_reference(message)
         subject = message.lines.first.to_s.strip
         if (match = subject.match(/\AMerge pull request #(\d+) from \S+\z/))
