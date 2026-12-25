@@ -386,6 +386,9 @@ en:
         start_confirm: |-
           Start %{name}?
           Starts the existing containers on %{hosts}.
+        start_confirm_version: |-
+          Start %{name}?
+          Starts the existing containers of version %{version} on %{hosts}.
         stop: Stop…
         stop_warning: The service really goes offline, until someone clicks Start again.
         stop_submit: Stop
@@ -857,6 +860,7 @@ en:
       last_admin_deactivate: Cannot deactivate the last admin
       self_deactivate: You can’t deactivate yourself; ask another admin
     invalid_version: 'Invalid version: only letters, digits, underscores, dots and hyphens, not starting with a dot or hyphen. Nothing was run.'
+    start_version_unknown: "Can't tell which version to start: no host runs this app and the panel has no successful deploy on record. Deploy a version from the deploy tab. Nothing was run."
     git_connection:
       added: Added %{name}
       updated: Updated %{name}

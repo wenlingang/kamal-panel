@@ -402,6 +402,9 @@ zh-CN:
         start_confirm: |-
           启动 %{name}？
           在 %{hosts} 上启动已有的容器。
+        start_confirm_version: |-
+          启动 %{name}？
+          在 %{hosts} 上启动版本 %{version} 的已有容器。
         stop: 停止…
         stop_warning: 服务会真的下线，直到有人再点「启动」。
         stop_submit: 确认停止
@@ -863,6 +866,7 @@ zh-CN:
       last_admin_deactivate: 不能停用最后一个 admin
       self_deactivate: 不能停用自己，请让另一位 admin 操作
     invalid_version: 版本号不合法：只能由字母、数字、下划线、点和连字符组成，且不能以点或连字符开头。未执行。
+    start_version_unknown: 不知道该启动哪个版本：没有主机在运行这个应用，面板也没有成功部署的记录。请在部署页发布一个版本。未执行。
     git_connection:
       added: 已添加 %{name}
       updated: 已更新 %{name}

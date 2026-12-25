@@ -15,6 +15,12 @@ class ActionsControllerTest < ActionDispatch::IntegrationTest
     post session_path, params: { email_address: "#{role}@example.com", password: "secret123456" }
   end
 
+  def observe_running(version, observed_at: Time.current)
+    Observation.create!(managed_app: @managed_app, host: "127.0.0.1", role: "web",
+                        container_name: "blog-web-production-#{version}", version:,
+                        docker_status: "running", reachable: true, observed_at:)
+  end
+
   test "rejects an unknown action name without writing an audit entry" do
     sign_in("admin")
     assert_no_difference("AuditLog.count") do
@@ -23,11 +29,53 @@ class ActionsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "admin triggering restart records a pending audit entry" do
+    observe_running("v1")
     sign_in("admin")
     assert_difference("AuditLog.count", 1) do
+      post managed_app_actions_path(@managed_app), params: { name: "restart", version: "v1" }
+    end
+    assert_equal [ "pending", "v1" ], [ AuditLog.last.result, AuditLog.last.target_version ]
+  end
+
+  # `app boot` without --version can't run in the panel (no git checkout to derive one from); the
+  # request used to be audited and queued only to fail in the job.
+  test "a restart without a version is refused before anything is audited" do
+    sign_in("admin")
+    assert_no_difference("AuditLog.count") do
       post managed_app_actions_path(@managed_app), params: { name: "restart" }
     end
-    assert_equal "pending", AuditLog.last.result
+    assert_equal I18n.t("flash.invalid_version"), flash[:alert]
+  end
+
+  # `kamal app start --version V` starts the container of version V; the old placeholder version
+  # started nothing, so start after stop never worked.
+  test "start starts the version the last deploy made live, whatever version the request names" do
+    @managed_app.deploy_events.create!(version: "v1", source: "panel", succeeded_at: 2.hours.ago, created_at: 2.hours.ago)
+    @managed_app.deploy_events.create!(version: "v2", source: "hook", succeeded_at: 1.hour.ago, created_at: 1.hour.ago)
+    @managed_app.deploy_events.create!(version: "v3", source: "panel", failed_at: 10.minutes.ago, created_at: 10.minutes.ago)
+    sign_in("admin")
+
+    assert_difference("AuditLog.count", 1) do
+      post managed_app_actions_path(@managed_app), params: { name: "start", version: "v1" }
+    end
+    assert_equal "v2", AuditLog.last.target_version
+    assert_equal [ "app", "start", "--version", "v2" ],
+                 Actions::Start.new(@managed_app, target_version: AuditLog.last.target_version).cli_args
+  end
+
+  test "start prefers the version a host still runs over the deploy history" do
+    @managed_app.deploy_events.create!(version: "v1", source: "panel", succeeded_at: 1.hour.ago)
+    observe_running("v2")
+
+    assert_equal "v2", Actions::Start.version_for(@managed_app)
+  end
+
+  test "start with no running host and no deploy on record says why instead of starting nothing" do
+    sign_in("admin")
+    assert_no_difference("AuditLog.count") do
+      post managed_app_actions_path(@managed_app), params: { name: "start" }
+    end
+    assert_equal I18n.t("flash.start_version_unknown"), flash[:alert]
   end
 
   test "developer cannot trigger actions on someone else's app" do

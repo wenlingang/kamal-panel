@@ -14,7 +14,13 @@ class ActionsController < ApplicationController
     # The target (accessory name / host) is checked against the app's parsed config before
     # anything is audited: an audit row for an action aimed at something deploy.yml doesn't declare
     # would record an operation that could never have run.
-    action = action_class.new(app, target_version: params[:version].presence, target: params[:target].presence)
+    if action_class == Actions::Start
+      version = Actions::Start.version_for(app)
+      return redirect_to actions_tab(app), alert: t("flash.start_version_unknown") unless version
+    else
+      version = params[:version].presence
+    end
+    action = action_class.new(app, target_version: version, target: params[:target].presence)
     action.validate!
 
     # Guardrails apply to deploying only: rollback stays available as the way out. A protected app's
@@ -32,7 +38,7 @@ class ActionsController < ApplicationController
     end
 
     log = AuditLog.start!(user: Current.user, managed_app: app,
-                          action_name: params[:name], target_version: params[:version],
+                          action_name: params[:name], target_version: version,
                           target: action.target, hosts: action.affected_hosts,
                           config_digest: (app.run_config_digest if action_class == Actions::Deploy))
     RunActionJob.perform_later(log.id)
@@ -66,8 +72,13 @@ class ActionsController < ApplicationController
     # flash explaining the refusal sit together.
     def actions_tab(app) = managed_app_path(app, tab: "actions")
 
+    # Only the one version the restart button offers counts as a plain restart: the version running
+    # on every host that runs one, by data that isn't stale. ManagedAppStatus#versions also lists
+    # versions that only a stopped container still carries, and every version of a drifted app, and
+    # booting either of those changes what's live without the freeze, pause or second-person checks
+    # a deploy gets. Stale data may predate a deploy made outside the panel, so it proves nothing.
     def boots_other_version?(action_class, app)
-      action_class == Actions::Restart && params[:version].present? &&
-        ManagedAppStatus.new(app).versions.exclude?(params[:version])
+      action_class == Actions::Restart &&
+        (RollbackCandidates.new(app).running_version != params[:version].presence || ManagedAppStatus.new(app).stale?)
     end
 end
