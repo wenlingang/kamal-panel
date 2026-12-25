@@ -20,6 +20,7 @@ class ManagedApp < ApplicationRecord
   belongs_to :auto_deploy_by, class_name: "User", optional: true
 
   before_save :reset_auto_deploy, if: :auto_deploy_enabled_changed?
+  after_save :reject_auto_deploy_requests, if: -> { saved_change_to_auto_deploy_enabled? && !auto_deploy_enabled? }
 
   scope :active, -> { where(deactivated_at: nil) }
 
@@ -77,8 +78,16 @@ class ManagedApp < ApplicationRecord
     self.auto_deploy_status = nil
     self.auto_deploy_detail = nil
     self.auto_deploy_checked_at = nil
+    self.auto_deploy_audit_log_id = nil
   end
-  private :reset_auto_deploy
+
+  # What it asked for while on is withdrawn when it's turned off, so turning it on again doesn't
+  # revive an old request.
+  def reject_auto_deploy_requests
+    now = Time.current
+    deploy_approvals.pending.where(auto_deploy: true).update_all(status: "rejected", decided_at: now, updated_at: now)
+  end
+  private :reset_auto_deploy, :reject_auto_deploy_requests
 
   # Deactivating and releasing credentials must live and die together: only nulling without
   # deactivating would leave the app still being collected but without a key;

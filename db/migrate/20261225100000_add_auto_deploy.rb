@@ -10,6 +10,8 @@ class AddAutoDeploy < ActiveRecord::Migration[8.1]
     add_column :managed_apps, :auto_deploy_status, :string
     add_column :managed_apps, :auto_deploy_detail, :string
     add_column :managed_apps, :auto_deploy_checked_at, :datetime
+    # The deploy it last started: one the run refused (lock held, freeze begun in the queue) is tried again.
+    add_column :managed_apps, :auto_deploy_audit_log_id, :integer
     add_column :deploy_approvals, :auto_deploy, :boolean, default: false, null: false
   end
 end

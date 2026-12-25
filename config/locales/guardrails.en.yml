@@ -80,7 +80,7 @@ en:
       require_deploy_approval_hint: When on, a deploy started in the panel becomes a request, run only once someone other than the requester who may deploy approves it. Rollback is not affected.
       mcp_actions_allowed: Let MCP request deploys and restarts
       auto_deploy_enabled: Deploy automatically after CI passes
-      auto_deploy_enabled_hint: When on, the panel checks the tracked branch's newest commit every minute and deploys it once its CI passed and its image is in the registry, as the admin who turned this on; if the newest commit isn't live when you turn it on, it's deployed right away. Freezes and the pause after a rollback still block it; with "Deploys need a second person's approval" on, it becomes a waiting request instead. Each version is handled once, so a failed deploy or a manual rollback isn't retried until the next commit. Only for apps tagging images with the commit sha; CI needs no SSH key and no secrets.
+      auto_deploy_enabled_hint: When on, the panel checks the newest commit on the repository's default branch every minute and deploys it once its CI passed and its image is in the registry, as the admin who turned this on; if the newest commit isn't live when you turn it on, it's deployed right away. Freezes and the pause after a rollback still block it; with "Deploys need a second person's approval" on, it becomes a waiting request instead. Each version is handled once, so a failed deploy or a manual rollback isn't retried until the next commit. Only for apps tagging images with the commit sha; CI needs no SSH key and no secrets.
       auto_deploy_last: "Last checked %{time} ago: %{status}"
       auto_deploy_statuses:
         done: "Handled %{detail}; waiting for a new commit"
@@ -97,7 +97,7 @@ en:
         actor_unavailable: "The admin who turned this on was deactivated or is no longer an admin; turn it on again"
         git_not_configured: "No Git repository set up"
         unsupported_format: "Not available for apps tagging images by Git tag"
-        no_commit: "No commits on the tracked branch"
+        no_commit: "No commits on the default branch"
         git_error: "Couldn't read the Git repository: %{detail}"
         config_unparseable: "deploy.yml doesn't parse"
         invalid_version: "The version isn't a valid image tag"

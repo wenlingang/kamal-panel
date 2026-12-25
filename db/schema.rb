@@ -327,6 +327,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_25_100000) do
   end
 
   create_table "managed_apps", force: :cascade do |t|
+    t.integer "auto_deploy_audit_log_id"
     t.integer "auto_deploy_by_id"
     t.datetime "auto_deploy_checked_at"
     t.string "auto_deploy_detail"
