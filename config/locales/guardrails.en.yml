@@ -20,6 +20,7 @@ en:
       not_approvable: This request has already been decided, or you can't approve it (you can't approve your own request).
       use_deploy_tab: Deploys of this app need a second person; submit it from the deploy tab.
       config_changed: The app's config, hooks or secrets changed after this request. Reject it and request the deploy again so the approver sees what will run.
+      version_not_running: The version this restart was requested for is no longer running, so the request can't run. Reject it.
 
   audit:
     actions:
@@ -32,6 +33,7 @@ en:
         request: Request a deploy
         approve: Approve a deploy
         reject: Reject a deploy
+        mcp_request: Request through MCP
 
   guardrails:
     paused_after_rollback: Rolled back to %{version}; deploys paused until someone resumes them.
@@ -61,10 +63,18 @@ en:
       withdraw: Withdraw
       own_request: Waiting for someone else
       submit: Request deploy
+      mcp_title: MCP requests waiting for confirmation
+      via_mcp: through MCP (token "%{token}")
+      restart: Restart %{version}
+      confirm: Confirm and run
+      confirm_restart: Restart %{version} now?
+      mcp_stale: MCP is off or the token is no longer valid; this can only be rejected
     form:
       title: Release guardrails
       require_deploy_approval: Deploys need a second person's approval
       require_deploy_approval_hint: When on, a deploy started in the panel becomes a request, run only once someone other than the requester who may deploy approves it. Rollback is not affected.
+      mcp_actions_allowed: Let MCP request deploys and restarts
+      mcp_actions_allowed_hint: When on, an AI client with a personal token can request a deploy or a restart of this app (restart only of a running version). Nothing runs until someone who may deploy confirms it on this page; with "Deploys need a second person's approval" on, that has to be someone other than the requester.
 
   deploy_freezes:
     index:

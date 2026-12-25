@@ -17,16 +17,17 @@ module Mcp
     class Base
       class_attribute :tool_name, :description, :input_schema
 
-      def initialize(user:, arguments:)
+      def initialize(user:, arguments:, api_token: nil)
         @user = user
         @arguments = arguments
+        @api_token = api_token
       end
 
       def self.definition = { name: tool_name, description:, inputSchema: input_schema,
                               annotations: { readOnlyHint: true, openWorldHint: false } }
 
       private
-        attr_reader :user, :arguments
+        attr_reader :user, :arguments, :api_token
 
         def arg(name) = arguments[name.to_s]
 
@@ -337,8 +338,132 @@ module Mcp
         end
     end
 
+    # Phase two: asking for a deploy or a restart. These write nothing but a pending DeployApproval:
+    # a person confirms it in the panel, where it runs through the usual path. Text from logs and
+    # alerts reaches the model, so nothing a model decides runs on its own. Only for apps an admin
+    # opened to it (ManagedApp#mcp_actions_allowed), by users who may deploy them (act?), one waiting
+    # MCP request per app at a time.
+    class RequestBase < Base
+      def self.definition = super.merge(annotations: { readOnlyHint: false, destructiveHint: false,
+                                                       idempotentHint: false, openWorldHint: false })
+
+      private
+        def find_requestable_app!
+          app = find_app!(:act?)
+          unless app.mcp_actions_allowed?
+            raise ToolError, "#{app.name} does not accept deploy or restart requests through MCP. " \
+                             "An admin can allow them in the app's settings (Release guardrails)."
+          end
+          raise ToolError, "#{app.name}'s deploy.yml can't be parsed; fix it in the panel first." if app.last_poll_error.present?
+          if (waiting = app.deploy_approvals.pending.where.not(api_token_id: nil).first)
+            raise ToolError, "Request #{waiting.id} for #{app.name} is still waiting for confirmation. " \
+                             "Wait for it to be confirmed or rejected before asking again."
+          end
+
+          app
+        end
+
+        def create_request!(app, action_name, version, config_digest)
+          approval = app.deploy_approvals.create!(user:, api_token:, action_name:, target_version: version, config_digest:)
+          AuditLog.record_access!(user:, action_name: "deploy_approval.mcp_request", managed_app: app,
+                                  detail: "#{action_name} #{version}")
+          RequestStatus.present(approval).merge(
+            note: "Nothing has run. A person must confirm this request on the app's deploy tab (confirm_url); " \
+                  "check it later with get_action_request."
+          )
+        end
+
+        def version_arg = arg(:version).to_s.strip
+    end
+
+    class RequestDeploy < RequestBase
+      self.tool_name = "request_deploy"
+      self.description = "Ask to deploy an already built version of an app. This does not deploy: it creates a request " \
+                         "that a person must confirm in the panel. Only for apps an admin allowed MCP requests for; " \
+                         "freezes and pauses apply."
+      self.input_schema = {
+        type: "object",
+        properties: {
+          app: { type: "string", description: "App name or id" },
+          version: { type: "string", description: "Image version (tag) to deploy" }
+        },
+        required: [ "app", "version" ]
+      }
+
+      def call
+        app = find_requestable_app!
+        version = version_arg
+        Actions::Deploy.new(app, target_version: version).validate!
+        if (reason = app.deploy_block_reason(locale: :en))
+          raise ToolError, reason
+        end
+
+        create_request!(app, "deploy", version, app.deploy_config_digest)
+      rescue Actions::Base::InvalidVersion
+        raise ToolError, "Invalid version: #{version.to_s.first(64)}"
+      end
+    end
+
+    class RequestRestart < RequestBase
+      self.tool_name = "request_restart"
+      self.description = "Ask to restart an app's running version on all its hosts. This does not restart: it creates a " \
+                         "request that a person must confirm in the panel. version may be omitted when exactly one version " \
+                         "is running. Only for apps an admin allowed MCP requests for."
+      self.input_schema = {
+        type: "object",
+        properties: {
+          app: { type: "string", description: "App name or id" },
+          version: { type: "string", description: "The running version to restart (optional when only one is running)" }
+        },
+        required: [ "app" ]
+      }
+
+      def call
+        app = find_requestable_app!
+        running = ManagedAppStatus.new(app).versions
+        version = version_arg.presence || (running.first if running.size == 1)
+        raise ToolError, "Pass version: running versions are #{running.join(', ').presence || 'unknown'}." if version.blank?
+        # Booting a version that isn't running would be a deploy in all but name.
+        raise ToolError, "#{version.first(64)} is not running. Running: #{running.join(', ').presence || 'none'}." unless running.include?(version)
+
+        Actions::Restart.new(app, target_version: version).validate!
+        create_request!(app, "restart", version, app.run_config_digest)
+      rescue Actions::Base::InvalidVersion
+        raise ToolError, "Invalid version: #{version.to_s.first(64)}"
+      end
+    end
+
+    class GetActionRequest < Base
+      self.tool_name = "get_action_request"
+      self.description = "Status of a deploy or restart request made with request_deploy or request_restart: pending, " \
+                         "approved (with audit_log_id for get_action_run) or rejected."
+      self.input_schema = {
+        type: "object",
+        properties: { id: { type: "integer", description: "The request id" } },
+        required: [ "id" ]
+      }
+
+      def call
+        approval = DeployApproval.includes(:managed_app).find_by(id: Integer(arg(:id), exception: false))
+        raise ToolError, "Request not found" unless approval && policy(approval.managed_app).act?
+
+        RequestStatus.present(approval)
+      end
+    end
+
+    module RequestStatus
+      def self.present(approval)
+        app = approval.managed_app
+        path = Rails.application.routes.url_helpers.managed_app_path(app, tab: "deploy")
+        { request_id: approval.id, app: app.name, action: approval.action_name, version: approval.target_version,
+          status: approval.status, requested_at: approval.created_at&.utc&.iso8601,
+          decided_at: approval.decided_at&.utc&.iso8601, audit_log_id: approval.audit_log_id,
+          confirm_url: PanelUrl.for(path) || path }
+      end
+    end
+
     ALL = [ ListApps, GetAppStatus, ListDeploys, GetActionRun, SearchLogs, ListAlerts, GetHostMetrics,
-            ListAttentionItems ].freeze
+            ListAttentionItems, RequestDeploy, RequestRestart, GetActionRequest ].freeze
 
     def self.definitions = ALL.map(&:definition)
 
