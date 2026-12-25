@@ -57,6 +57,7 @@ module GitProviders
     end
 
     def commit_url(sha) = "#{repo_web_url}/commit/#{segment(sha)}"
+    def change_request_url(number) = "#{repo_web_url}/pull/#{number.to_i}"
     def tag_url(name) = "#{repo_web_url}/releases/tag/#{segment(name)}"
     def compare_url(from, to) = "#{repo_web_url}/compare/#{segment(from)}...#{segment(to)}"
 
@@ -69,6 +70,17 @@ module GitProviders
       def auth_headers = { "Authorization" => "Bearer #{token}", "X-GitHub-Api-Version" => "2022-11-28" }
 
       def accept_header = "application/vnd.github+json"
+
+      # Merge commit: "Merge pull request #12 from owner/branch", title on the body's first line.
+      # Squash commit: "Title (#12)" on the subject line.
+      def change_request_reference(message)
+        subject = message.lines.first.to_s.strip
+        if (match = subject.match(/\AMerge pull request #(\d+) from \S+\z/))
+          [ match[1], body_title(message) ]
+        elsif (match = subject.match(/\A(.+?)\s*\(#(\d+)\)\z/))
+          [ match[2], match[1] ]
+        end
+      end
 
       def commit_from(data)
         message = data.dig("commit", "message").to_s

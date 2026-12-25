@@ -25,6 +25,8 @@ class DeployPreview
   def ci = remote[:ci] || "unknown"
   def image = remote[:image] || :unknown
   def comparison = remote[:compare]
+  # Pull / merge requests among all the compared commits (not only the ones listed).
+  def change_requests = remote[:change_requests].to_a
   def git_error = remote[:error]
 
   # The stored deploy.yml against the repository's at the target version (text only, never parsed).
@@ -60,7 +62,7 @@ class DeployPreview
         tasks = { image: -> { probe ? probe.status(version) : :unknown } }
 
         if managed_app.git_configured?
-          client = managed_app.git_client
+          client = @client = managed_app.git_client
           tasks[:commit] = -> { client.commit(version) }
           tasks[:ci] = -> { client.ci_status(version) }
           tasks[:compare] = -> { client.compare(current_version, version) } if current_version && !redeploy?
@@ -78,8 +80,9 @@ class DeployPreview
 
       ok = answers.reject { |_key, value| value.is_a?(Exception) }
       compare = ok[:compare]&.then { |c| c.merge(commits: c[:commits].first(COMMIT_LIMIT)) }
+      change_requests = ok[:compare] ? @client.change_requests(ok[:compare][:commits]) : []
 
-      { commit: ok[:commit], ci: ok[:ci], image: ok[:image], compare:, error: }
+      { commit: ok[:commit], ci: ok[:ci], image: ok[:image], compare:, change_requests:, error: }
     end
 
     def registry_probe

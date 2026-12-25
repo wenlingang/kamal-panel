@@ -7,9 +7,9 @@ module GitProviders
   #
   # Interface (every provider): current_user, default_branch, commits(branch:, limit:), tags(limit:),
   # commit(sha), commit_for_tag(tag), ci_status(sha), compare(from, to), file_content(path, ref:)
-  # (the file's text at that ref, nil when the file isn't there), and the URL builders
-  # commit_url / tag_url / compare_url, which never touch the network (deploy history and the
-  # overview render links from them).
+  # (the file's text at that ref, nil when the file isn't there), change_requests(commits), and
+  # the URL builders commit_url / tag_url / compare_url, which never touch the network (deploy
+  # history and the overview render links from them).
   class Base
     # Long enough to absorb a page reload or a tab switch, short enough that a pipeline finishing
     # shows up within a minute.
@@ -27,12 +27,34 @@ module GitProviders
 
     def commit_for_tag(tag) = tag.commit || commit(tag.sha)
 
+    # The pull / merge requests these commits bring in, newest first, each once. Read from the
+    # merge or squash commit messages the platform writes by default, so a request merged by
+    # rebase, or a squash whose message was rewritten, isn't listed (the commits still are).
+    def change_requests(commits)
+      commits.filter_map { |commit| change_request_in(commit) }.uniq(&:number)
+    end
+
     private
       attr_reader :token
 
       def repo_web_url = "#{connection.web_url}/#{repository}"
 
       def segment(value) = ERB::Util.url_encode(value.to_s)
+
+      # [number, title] when the message is one the platform writes on merge, else nil.
+      def change_request_reference(_message) = nil
+
+      def change_request_in(commit)
+        number, title = change_request_reference(commit.message.to_s)
+        return nil unless number
+
+        ChangeRequest.new(number: number.to_i, title: title.to_s.strip.presence || commit.title,
+                          web_url: change_request_url(number.to_i))
+      end
+
+      # The first non-empty line after the subject: where GitHub and GitLab put the request's
+      # title in a merge commit.
+      def body_title(message) = message.lines.drop(1).map(&:strip).find(&:present?)
 
       # The token's own id is not in the key: rotating it bumps updated_at, which is.
       def cached(*parts, expires_in: CACHE_TTL, &)

@@ -272,4 +272,24 @@ class AppDeploysControllerTest < ActionDispatch::IntegrationTest
     assert_select ".config-diff .diff-add", text: /bin\/jobs --verbose/
     assert_select ".config-from-git-note"
   end
+
+  test "the confirm page lists the pull requests the deploy brings in" do
+    sign_in_as users(:two)
+    merge = commit_json("m1", "Merge pull request #42 from dev/search").deep_merge(
+      commit: { message: "Merge pull request #42 from dev/search\n\nAdd <b>search</b>" })
+    routes = {
+      "GET #{API}/commits/#{NEW}" => [ 200, commit_json(NEW, "Add search") ],
+      "GET #{API}/compare/#{LIVE}...#{NEW}" =>
+        [ 200, { commits: [ commit_json("s1", "Fix typo (#40)"), merge ], total_commits: 2, behind_by: 0 } ],
+      "HEAD #{REGISTRY}/#{NEW}" => [ 200 ]
+    }.merge(ci_routes(NEW, "success"))
+    stub_http(routes) do
+      get new_managed_app_deploy_path(@managed_app, version: NEW)
+    end
+
+    assert_response :success
+    assert_select ".change-requests h2", text: I18n.t("app_deploys.new.change_requests", count: 2)
+    assert_select ".change-requests a[href='https://github.com/acme/blog/pull/42']", text: "Add <b>search</b>"
+    assert_select ".change-requests a[href='https://github.com/acme/blog/pull/40']", text: "Fix typo"
+  end
 end
