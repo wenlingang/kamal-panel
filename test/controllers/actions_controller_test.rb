@@ -51,8 +51,11 @@ class ActionsControllerTest < ActionDispatch::IntegrationTest
   # started nothing, so start after stop never worked.
   test "start starts the version the last deploy made live, whatever version the request names" do
     @managed_app.deploy_events.create!(version: "v1", source: "panel", succeeded_at: 2.hours.ago, created_at: 2.hours.ago)
-    @managed_app.deploy_events.create!(version: "v2", source: "hook", succeeded_at: 1.hour.ago, created_at: 1.hour.ago)
+    @managed_app.deploy_events.create!(version: "v2", source: "hook", succeeded_at: 1.hour.ago, created_at: 1.hour.ago,
+                                       observed_at: 1.hour.ago)
     @managed_app.deploy_events.create!(version: "v3", source: "panel", failed_at: 10.minutes.ago, created_at: 10.minutes.ago)
+    # A hook report the panel never saw running is only a claim made with the app's report token.
+    @managed_app.deploy_events.create!(version: "v0", source: "hook", succeeded_at: 5.minutes.ago, created_at: 5.minutes.ago)
     sign_in("admin")
 
     assert_difference("AuditLog.count", 1) do
@@ -63,10 +66,12 @@ class ActionsControllerTest < ActionDispatch::IntegrationTest
                  Actions::Start.new(@managed_app, target_version: AuditLog.last.target_version).cli_args
   end
 
-  test "start prefers the version a host still runs over the deploy history" do
+  test "start prefers the version a host still runs over the deploy history, unless that data is stale" do
     @managed_app.deploy_events.create!(version: "v1", source: "panel", succeeded_at: 1.hour.ago)
-    observe_running("v2")
+    observe_running("v2", observed_at: 2.days.ago)
+    assert_equal "v1", Actions::Start.version_for(@managed_app)
 
+    observe_running("v2")
     assert_equal "v2", Actions::Start.version_for(@managed_app)
   end
 

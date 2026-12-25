@@ -6,10 +6,13 @@ module Actions
     # container of that one version, not "whatever was stopped", so a placeholder starts nothing.
     # The version is never taken from the request (starting an older, long-stopped container would
     # change what's live without a deploy's checks): it's the version still running where some host
-    # runs one, else the last one a deploy made live, which is what Stop took offline.
+    # runs one, by data that isn't stale, else the last one a deploy made live, which is what Stop
+    # took offline. Only deploys the panel ran or saw running count: a hook report alone is a claim
+    # anyone holding the app's report token can make.
     def self.version_for(managed_app)
-      RollbackCandidates.new(managed_app).running_version ||
-        managed_app.deploy_events.not_failed.where.not(succeeded_at: nil).recent_first.pick(:version)
+      running = RollbackCandidates.new(managed_app).running_version unless ManagedAppStatus.new(managed_app).stale?
+      deployed = managed_app.deploy_events.not_failed.where.not(succeeded_at: nil)
+      running || deployed.where(source: "panel").or(deployed.where.not(observed_at: nil)).recent_first.pick(:version)
     end
 
     def cli_args = [ "app", "start", "--version", require_version! ]
