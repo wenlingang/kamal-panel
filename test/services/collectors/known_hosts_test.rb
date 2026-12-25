@@ -41,6 +41,9 @@ class Collectors::KnownHostsTest < ActiveSupport::TestCase
     assert_equal "10.0.0.1", SshHostKey.host_alias("10.0.0.1", {})
     assert_equal "10.0.0.1", SshHostKey.host_alias("10.0.0.1", { port: 22 })
     assert_equal "[10.0.0.1]:2222", SshHostKey.host_alias("10.0.0.1", { port: 2222 })
+    # The login is not part of the machine's identity.
+    assert_equal "[10.0.0.1]:2222", SshHostKey.host_alias("deploy@10.0.0.1:2222", { port: 2222 })
+    assert_equal "2001:db8::5", SshHostKey.host_alias("[2001:db8::5]", {})
     assert_equal "10.0.0.1 via root@bastion-a",
                  SshHostKey.host_alias("10.0.0.1", { proxy: Net::SSH::Proxy::Jump.new("root@bastion-a") })
 

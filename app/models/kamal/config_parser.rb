@@ -19,21 +19,7 @@ class Kamal::ConfigParser
 
   SERVICE_FORMAT = DESTINATION_FORMAT
 
-  # Host name / IPv4 character set: alphanumerics, dot, underscore, hyphen.
-  HOST_FORMAT = /\A(?!-)[A-Za-z0-9_.-]{1,255}\z/
-
-  # The IPv6 character set is left to Resolv::IPv6::Regex; a hand-written regex easily misses "::"
-  # compression and embedded IPv4.
-  IPV6_ZONE_ID = "%"
-
-  # A bracketed IPv6 literal, optionally with ":port" — "[::1]", "[::1]:2222".
-  BRACKETED_IPV6_FORMAT = /\A\[(?<addr>[^\]]*)\](?::(?<port>[0-9]{1,5}))?\z/
-
-  # Forms that SSHKit understands but the panel does not yet support (reported as "not yet
-  # supported").
-  HOST_WITH_USER_OR_PORT_FORMAT = /\A(?:(?!-)[A-Za-z0-9_.-]{1,64}@)?(?!-)[A-Za-z0-9_.-]{1,255}(?::[0-9]{1,5})?\z/
-
-  # ssh.proxy: optional "user@" + host (reusing the HOST_FORMAT character set) + optional ":port".
+  # ssh.proxy: optional "user@" + host (the Kamal::HostSpec::NAME character set) + optional ":port".
   PROXY_FORMAT = /\A(?:(?<user>(?!-)[A-Za-z0-9_.-]{1,64})@)?(?<host>(?!-)[A-Za-z0-9_.-]{1,255})(?::(?<port>[0-9]{1,5}))?\z/
 
   PORT_FORMAT = /\A[1-9][0-9]{0,4}\z/
@@ -60,9 +46,9 @@ class Kamal::ConfigParser
     result = cached_subprocess_result.deep_dup
 
     validate_service!(result["service"])
+    result["ssh_options"] = build_ssh_options(result["ssh_options"])
     validate_hosts!(result)
     validate_proxy_hosts!(result)
-    result["ssh_options"] = build_ssh_options(result["ssh_options"])
 
     Kamal::ParsedConfig.new(result)
   end
@@ -157,18 +143,24 @@ class Kamal::ConfigParser
       Array(result["accessories"]).each { |accessory| hosts.concat(Array(accessory["hosts"])) }
 
       hosts.uniq.each do |host|
-        next if valid_host?(host)
+        spec = Kamal::HostSpec.parse(host)
 
-        if host.is_a?(String) && (HOST_WITH_USER_OR_PORT_FORMAT.match?(host) || valid_bracketed_ipv6?(host))
-          raise ParseError, "servers 里的 #{host.inspect} 暂不支持：面板目前还不支持在 servers: 里给" \
-                             "单台主机单独指定 user 或 port（SSHKit 的 user@host / host:port /" \
-                             "user@host:port 写法）。这不是配置错误——如果需要覆盖，请暂时写在" \
-                             "ssh: 段（对所有主机生效）；每台主机单独覆盖是计划中的后续功能。"
+        unless spec
+          raise ParseError, "servers 里的主机名/IP 不合法（#{host.inspect}）：只能写 host、user@host、" \
+                             "host:port、user@host:port（host 是 IPv4 或主机名：字母、数字、点、下划线、" \
+                             "连字符，不能以连字符开头），或 IPv6 地址（\"::1\"、\"[::1]\"、\"[::1]:2222\"；" \
+                             "Kamal 解析不了 IPv6 前面带 user@ 的写法）"
         end
 
-        raise ParseError, "servers 里的主机名/IP 不合法（#{host.inspect}）：只能是 IPv4/主机名" \
-                           "（字母、数字、点、下划线、连字符，不能以连字符开头），或裸 IPv6 地址" \
-                           "（不带方括号、不带端口，如 \"::1\"）"
+        # SSHKit lets ssh.port (Kamal always sets it, 22 by default) override the port written on the
+        # host, so Kamal connects to ssh.port whatever servers: says. Connecting elsewhere would make
+        # the panel watch a different machine than the one Kamal deploys to.
+        ssh_port = result["ssh_options"]["port"]
+        if spec.port && spec.port != ssh_port
+          raise ParseError, "servers 里的 #{host.inspect} 写了端口 #{spec.port}，但 Kamal 实际会用 ssh.port" \
+                             "（#{ssh_port}）连接，写在主机上的端口不生效。请把端口写到 ssh.port，" \
+                             "或去掉主机上的端口。"
+        end
       end
     end
 
@@ -183,28 +175,6 @@ class Kamal::ConfigParser
                              "（字母、数字、点、连字符，可选 *. 通配前缀），不能带协议、端口或路径"
         end
       end
-    end
-
-    # The valid shapes for a host in servers:: IPv4/host name (HOST_FORMAT), bare IPv6.
-    def valid_host?(host)
-      return false unless host.is_a?(String)
-
-      HOST_FORMAT.match?(host) || valid_ipv6?(host)
-    end
-
-    def valid_ipv6?(address)
-      return false if address.include?(IPV6_ZONE_ID)
-
-      Resolv::IPv6::Regex.match?(address)
-    end
-
-    def valid_bracketed_ipv6?(host)
-      match = BRACKETED_IPV6_FORMAT.match(host)
-      return false unless match
-      return false unless valid_ipv6?(match[:addr])
-      return true if match[:port].nil?
-
-      match[:port].to_i.between?(1, 65535)
     end
 
     def build_ssh_options(raw_ssh_options)

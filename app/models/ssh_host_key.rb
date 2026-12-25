@@ -1,14 +1,16 @@
 require "net/ssh"
 
 # A host key recorded on first connection (see Collectors::KnownHosts). `host` is the known_hosts
-# style name: the host as written in deploy.yml, or "[host]:port" off port 22, plus the jump host
+# style name: the host name from deploy.yml (without any "user@"), or "[host]:port" off port 22, plus the jump host
 # when there is one (the same private IP behind two bastions is two different machines).
 class SshHostKey < ApplicationRecord
   validates :host, :key_type, :public_key, :fingerprint, presence: true
 
+  # Keyed by the machine, not the login: "deploy@10.0.0.1" and "10.0.0.1" share one record.
   def self.host_alias(host, ssh_options)
+    hostname = Kamal::HostSpec.parse(host.to_s)&.hostname || host.to_s
     port = ssh_options[:port]
-    name = port.nil? || port.to_i == 22 ? host.to_s : "[#{host}]:#{port}"
+    name = port.nil? || port.to_i == 22 ? hostname : "[#{hostname}]:#{port}"
     proxy = ssh_options[:proxy]
     proxy.respond_to?(:jump_proxies) ? "#{name} via #{proxy.jump_proxies}" : name
   end
