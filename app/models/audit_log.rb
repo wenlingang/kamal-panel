@@ -28,7 +28,7 @@ class AuditLog < ApplicationRecord
     alert_silence.create alert_silence.end
     deploy_freeze.create deploy_freeze.end deploy_pause.resume
     deploy_approval.request deploy_approval.approve deploy_approval.reject
-    deploy_approval.mcp_request
+    deploy_approval.mcp_request deploy_approval.auto_request auto_deploy.deploy
     mcp.enable mcp.disable api_token.create api_token.revoke
     host_key.reset
   ].freeze

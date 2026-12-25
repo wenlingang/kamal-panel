@@ -25,6 +25,8 @@
                                                            time: time_ago_in_words(approval.created_at)) %>
                 <% if approval.via_mcp? %>
                   <span class="hint"><%= t("guardrails.approvals.via_mcp", token: approval.api_token.name) %></span>
+                <% elsif approval.auto_deploy? %>
+                  <span class="hint"><%= t("guardrails.approvals.via_auto_deploy") %></span>
                 <% end %>
               </td>
               <td>
@@ -37,6 +39,8 @@
                                   class: "btn-primary", form: { data: { turbo_confirm: confirm } } %>
                   <% elsif approval.via_mcp? && !approval.mcp_request_live? %>
                     <span class="hint"><%= t("guardrails.approvals.mcp_stale") %></span>
+                  <% elsif approval.auto_deploy? %>
+                    <span class="hint"><%= t("guardrails.approvals.auto_stale") %></span>
                   <% else %>
                     <span class="hint"><%= t("guardrails.approvals.own_request") %></span>
                   <% end %>

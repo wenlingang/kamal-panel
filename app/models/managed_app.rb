@@ -16,6 +16,10 @@ class ManagedApp < ApplicationRecord
   has_many :deploy_freezes, dependent: :destroy
   has_many :deploy_approvals, dependent: :destroy
   belongs_to :deploys_paused_by, class_name: "User", optional: true
+  # Who AutoDeploy's deploys run as: the admin who last turned it on.
+  belongs_to :auto_deploy_by, class_name: "User", optional: true
+
+  before_save :reset_auto_deploy, if: :auto_deploy_enabled_changed?
 
   scope :active, -> { where(deactivated_at: nil) }
 
@@ -64,6 +68,17 @@ class ManagedApp < ApplicationRecord
   encrypts :kamal_hooks
 
   def deactivated? = deactivated_at.present?
+
+  # Turning auto deploy on makes the current user the one its deploys run as and starts from the
+  # current newest commit; turning it off forgets both.
+  def reset_auto_deploy
+    self.auto_deploy_by = (Current.user if auto_deploy_enabled?)
+    self.auto_deploy_version = nil
+    self.auto_deploy_status = nil
+    self.auto_deploy_detail = nil
+    self.auto_deploy_checked_at = nil
+  end
+  private :reset_auto_deploy
 
   # Deactivating and releasing credentials must live and die together: only nulling without
   # deactivating would leave the app still being collected but without a key;

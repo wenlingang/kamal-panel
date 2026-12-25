@@ -34,6 +34,9 @@ zh-CN:
         approve: 批准部署
         reject: 驳回部署
         mcp_request: 经 MCP 申请
+        auto_request: 自动发布申请部署
+      auto_deploy:
+        deploy: 自动发布
 
   guardrails:
     paused_after_rollback: 已回滚到 %{version}，部署自动暂停，确认问题后再恢复。
@@ -68,12 +71,38 @@ zh-CN:
       restart: 重启 %{version}
       confirm: 确认执行
       confirm_restart: 确认立即重启 %{version}？
+      via_auto_deploy: 自动发布（CI 已通过、镜像已就绪）
+      auto_stale: 自动发布已关闭，只能驳回
       mcp_stale: MCP 已关闭或令牌已失效，只能驳回
     form:
       title: 发布护栏
       require_deploy_approval: 部署需要第二个人批准
       require_deploy_approval_hint: 开启后，从面板发起的部署先成为申请，由申请人以外、有部署权限的人批准后才执行。回滚不受影响。
       mcp_actions_allowed: 允许 MCP 提交部署和重启申请
+      auto_deploy_enabled: CI 通过后自动发布
+      auto_deploy_enabled_hint: 开启后，面板每分钟查看跟踪分支的最新提交，CI 通过且镜像已推到仓库就自动部署，以开启它的管理员身份执行；开启时最新提交还没上线的话会马上部署。冻结和回滚后暂停照常拦截，开了「部署需要第二个人批准」时改为生成待批申请。每个版本只处理一次，部署失败或手动回滚后不会重试，等下一个提交。只支持按提交 sha 打镜像标签的应用，CI 里不需要 SSH 私钥和 secrets。
+      auto_deploy_last: 上次检查 %{time}前：%{status}
+      auto_deploy_statuses:
+        done: "已处理 %{detail}，等待新的提交"
+        deployed: "已开始部署 %{detail}"
+        approval_requested: "已为 %{detail} 生成待批申请"
+        already_live: "%{detail} 已在运行"
+        waiting_ci: "%{detail} 的 CI 还没通过"
+        ci_failed: "%{detail} 的 CI 失败，不部署"
+        ci_unavailable: "读不到 %{detail} 的 CI 状态（Gitee 不提供），无法自动发布"
+        waiting_image: "%{detail} 的镜像还没推到仓库（或面板读不到仓库）"
+        blocked: "被拦下：%{detail}"
+        busy: "有动作正在执行，稍后再试"
+        config_refused: "采纳仓库配置失败：%{detail}"
+        actor_unavailable: "开启自动发布的管理员已停用或不再是管理员，请重新开启"
+        git_not_configured: "没有配置 Git 仓库"
+        unsupported_format: "按标签打镜像的应用暂不支持"
+        no_commit: "跟踪分支上没有提交"
+        git_error: "读取 Git 仓库失败：%{detail}"
+        config_unparseable: "deploy.yml 解析失败"
+        invalid_version: "版本号不是合法的镜像标签"
+        error: "出错：%{detail}"
+      auto_deploy_by: 以 %{name} 的身份部署
       mcp_actions_allowed_hint: 开启后，AI 客户端可以用个人令牌为这个应用申请部署或重启（只能重启正在运行的版本）。申请不会自动执行，要有部署权限的人在本页确认；开了「部署需要第二个人批准」时，仍需申请人以外的人确认。
 
   deploy_freezes:
