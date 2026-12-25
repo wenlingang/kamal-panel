@@ -33,7 +33,7 @@ class DeployApproval < ApplicationRecord
   def approvable_by?(approver)
     return false unless pending?
     # Turning MCP off (for the panel or the app), revoking the token or the requester losing the
-  # right to deploy the app takes back what it asked for.
+    # right to deploy the app takes back what it asked for.
     return false if via_mcp? && !mcp_request_live?
     return true if approver.id != user_id
 

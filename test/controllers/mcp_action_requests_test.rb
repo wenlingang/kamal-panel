@@ -175,6 +175,27 @@ class McpActionRequestsTest < ActionDispatch::IntegrationTest
     assert DeployApproval.sole.pending?
   end
 
+  test "a request taking the waiting slot while another is being confirmed closes the old one if it can't run" do
+    call_tool("request_deploy", { app: "blog", version: "abc123" })
+    first = DeployApproval.sole
+    sign_in_as @developer
+
+    # Config adoption refuses after the claim; meanwhile a new MCP request took the waiting slot.
+    RepoConfigAdoption.singleton_class.alias_method(:original_call, :call)
+    RepoConfigAdoption.define_singleton_method(:call) do |app, *, **|
+      app.deploy_approvals.create!(user: first.user, api_token: first.api_token, target_version: "def456",
+                                   config_digest: app.deploy_config_digest)
+      "refused"
+    end
+    assert_no_enqueued_jobs(only: RunActionJob) { post approve_managed_app_deploy_approval_path(@app, first) }
+    assert_redirected_to deploy_tab
+    assert_equal "rejected", first.reload.status
+    assert_equal [ "def456" ], DeployApproval.pending.pluck(:target_version)
+  ensure
+    RepoConfigAdoption.singleton_class.alias_method(:call, :original_call)
+    RepoConfigAdoption.singleton_class.send(:remove_method, :original_call)
+  end
+
   test "get_action_request hides requests of apps the user may not deploy" do
     call_tool("request_deploy", { app: "blog", version: "abc123" })
     _, ops_token = ApiToken.issue!(user: @ops, name: "ops")
