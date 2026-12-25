@@ -64,6 +64,15 @@ module GitProviders
       end
     end
 
+    # One call: GitLab takes a deployment in its final status (and creates the environment).
+    def create_deployment(sha:, ref:, environment:, success:, log_url:)
+      data = post_json("#{project_path}/deployments",
+                       environment: environment, sha: sha, ref: ref, tag: false,
+                       status: success ? "success" : "failed")
+      environment_id = data.dig("environment", "id")
+      environment_id ? "#{repo_web_url}/-/environments/#{environment_id.to_i}" : "#{repo_web_url}/-/environments"
+    end
+
     # The files API wants the whole path as one encoded segment, like the project path.
     def file_content(path, ref:)
       cached("file", ref, path) do

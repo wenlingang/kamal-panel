@@ -5,6 +5,9 @@ module GitProviders
     # Gitee has no commit status or check-run API (both 404), so there is nothing to report.
     def ci_status(_sha) = "none"
 
+    # No deployments API either.
+    def supports_deployments? = false
+
     # Without sort the listing comes back oldest first; newest first is what the deploy picker wants.
     def tags(limit: 30)
       cached("tags", limit) do

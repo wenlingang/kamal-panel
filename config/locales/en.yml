@@ -1059,6 +1059,8 @@ en:
       token: Token
       token_hint: "Read-only is enough: on GitHub a fine-grained token with read access to Contents, Commit statuses and Checks; on GitLab read_api; on Gitee a personal access token with the user_info and projects scopes (Gitee has no CI status API, so none is shown). It isn't shown again after saving."
       token_keep: Leave blank to keep the current token (%{hint}).
+      write_deployments: Write panel deploy results back to GitHub Deployments / GitLab deployments
+      write_deployments_hint: After a deploy or rollback the panel ran finishes, record a deployment in the repository (environment = the destination, or production without one). A failure is only logged and never affects the deploy. The token needs write access — GitHub fine-grained token with Deployments read and write (classic token needs repo), GitLab with the api scope and at least Developer. Gitee has no deployments API.
       cancel: Cancel
     new:
       title: Add Git connection
@@ -1077,4 +1079,5 @@ en:
       not_found: repository %{repository} not found (or the token can't access it)
       http_status: the platform answered HTTP %{status}
       bad_response: the platform's answer couldn't be parsed
+      deployment_status: "Deployment %{id} was created but its result could not be written (%{detail}); the platform will show it as pending"
       tls: certificate check failed (%{detail}). If the self-hosted instance uses a self-signed or company CA certificate, add the CA to the connection
