@@ -114,5 +114,10 @@ class DeployApprovalsController < ApplicationController
 
     def release_claim
       @approval.update_columns(status: "pending", decided_by_id: nil, decided_at: nil)
+    rescue ActiveRecord::RecordNotUnique
+      # While this one was claimed, a new MCP request for the app took the one waiting slot
+      # (index_deploy_approvals_one_pending_mcp): this one is closed rather than left approved with
+      # nothing behind it.
+      @approval.update_columns(status: "rejected")
     end
 end
