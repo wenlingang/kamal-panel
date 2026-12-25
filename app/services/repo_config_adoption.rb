@@ -3,9 +3,12 @@ class RepoConfigAdoption
 
   # requester: whoever asked for the deploy when someone else (user) approves it. Both count: an admin
   # approving a member's request must not wave through a config only the member has seen.
-  def initialize(managed_app, version, user:, requester: nil)
+  # ref: the full commit to read the config at, when the caller has one (AutoDeploy). A short sha used
+  # as a ref could also name a branch or tag someone pushed with that name.
+  def initialize(managed_app, version, user:, requester: nil, ref: nil)
     @managed_app = managed_app
     @version = version
+    @ref = ref
     @user = user
     @requester = requester
   end
@@ -14,9 +17,9 @@ class RepoConfigAdoption
     return nil unless managed_app.config_from_git?
     return I18n.t("git_config.flash.not_configured") unless managed_app.git_configured?
 
-    ref = version
+    ref = @ref || version
     # A tag or short sha can move between reading the file and checking the branch; pin one commit.
-    ref = managed_app.git_client.commit(version).sha if restricted?
+    ref = managed_app.git_client.commit(version).sha if restricted? && @ref.nil?
 
     diff = GitConfigDiff.new(managed_app, ref)
     return I18n.t("git_config.flash.fetch_failed", reason: diff.error.message) if diff.error
