@@ -401,9 +401,6 @@ zh-CN:
         start: 启动
         start_confirm: |-
           启动 %{name}？
-          在 %{hosts} 上启动已有的容器。
-        start_confirm_version: |-
-          启动 %{name}？
           在 %{hosts} 上启动版本 %{version} 的已有容器。
         stop: 停止…
         stop_warning: 服务会真的下线，直到有人再点「启动」。

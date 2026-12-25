@@ -84,10 +84,11 @@
       </fieldset>
     <% end %>
 
-    <%# The server picks the version to start (Actions::Start.version_for); the confirm names it when known. %>
+    <%# The server picks the version to start (Actions::Start.version_for); the confirm names it. %>
     <% start_version = Actions::Start.version_for(managed_app) %>
     <%= action_button managed_app, "start", t("managed_apps.actions_panel.app.start"), lock: lock,
-                      confirm: t("managed_apps.actions_panel.app.#{start_version ? 'start_confirm_version' : 'start_confirm'}",
+                      disabled: start_version.nil?, title: (t("flash.start_version_unknown") unless start_version),
+                      confirm: t("managed_apps.actions_panel.app.start_confirm",
                                  name: managed_app.name, hosts: list.(config.app_hosts), version: start_version) %>
     <%= action_button managed_app, "live", t("managed_apps.actions_panel.app.live"), lock: lock,
                       confirm: t("managed_apps.actions_panel.app.live_confirm", name: managed_app.name) %>
