@@ -34,6 +34,9 @@ en:
         approve: Approve a deploy
         reject: Reject a deploy
         mcp_request: Request through MCP
+        auto_request: Auto deploy requested a deploy
+      auto_deploy:
+        deploy: Auto deploy
 
   guardrails:
     paused_after_rollback: Rolled back to %{version}; deploys paused until someone resumes them.
@@ -68,12 +71,38 @@ en:
       restart: Restart %{version}
       confirm: Confirm and run
       confirm_restart: Restart %{version} now?
+      via_auto_deploy: Auto deploy (CI passed, image ready)
+      auto_stale: Auto deploy is off; this can only be rejected
       mcp_stale: MCP is off or the token is no longer valid; this can only be rejected
     form:
       title: Release guardrails
       require_deploy_approval: Deploys need a second person's approval
       require_deploy_approval_hint: When on, a deploy started in the panel becomes a request, run only once someone other than the requester who may deploy approves it. Rollback is not affected.
       mcp_actions_allowed: Let MCP request deploys and restarts
+      auto_deploy_enabled: Deploy automatically after CI passes
+      auto_deploy_enabled_hint: When on, the panel checks the tracked branch's newest commit every minute and deploys it once its CI passed and its image is in the registry, as the admin who turned this on; if the newest commit isn't live when you turn it on, it's deployed right away. Freezes and the pause after a rollback still block it; with "Deploys need a second person's approval" on, it becomes a waiting request instead. Each version is handled once, so a failed deploy or a manual rollback isn't retried until the next commit. Only for apps tagging images with the commit sha; CI needs no SSH key and no secrets.
+      auto_deploy_last: "Last checked %{time} ago: %{status}"
+      auto_deploy_statuses:
+        done: "Handled %{detail}; waiting for a new commit"
+        deployed: "Started deploying %{detail}"
+        approval_requested: "Requested approval to deploy %{detail}"
+        already_live: "%{detail} is already running"
+        waiting_ci: "CI hasn't passed for %{detail} yet"
+        ci_failed: "CI failed for %{detail}; not deploying"
+        ci_unavailable: "No CI status for %{detail} (Gitee doesn't provide one); can't deploy automatically"
+        waiting_image: "The image for %{detail} isn't in the registry yet (or the panel can't read it)"
+        blocked: "Blocked: %{detail}"
+        busy: "An action is running; trying again shortly"
+        config_refused: "Couldn't take the repository's config: %{detail}"
+        actor_unavailable: "The admin who turned this on was deactivated or is no longer an admin; turn it on again"
+        git_not_configured: "No Git repository set up"
+        unsupported_format: "Not available for apps tagging images by Git tag"
+        no_commit: "No commits on the tracked branch"
+        git_error: "Couldn't read the Git repository: %{detail}"
+        config_unparseable: "deploy.yml doesn't parse"
+        invalid_version: "The version isn't a valid image tag"
+        error: "Error: %{detail}"
+      auto_deploy_by: Deploys run as %{name}
       mcp_actions_allowed_hint: When on, an AI client with a personal token can request a deploy or a restart of this app (restart only of a running version). Nothing runs until someone who may deploy confirms it on this page; with "Deploys need a second person's approval" on, that has to be someone other than the requester.
 
   deploy_freezes:

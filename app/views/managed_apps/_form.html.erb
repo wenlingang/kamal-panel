@@ -220,6 +220,23 @@
           </label>
           <p class="hint"><%= t("guardrails.form.mcp_actions_allowed_hint") %></p>
         </div>
+        <div>
+          <label class="check-row">
+            <%= form.check_box :auto_deploy_enabled %>
+            <span><%= t("guardrails.form.auto_deploy_enabled") %></span>
+          </label>
+          <p class="hint"><%= t("guardrails.form.auto_deploy_enabled_hint") %></p>
+          <% if managed_app.persisted? && managed_app.auto_deploy_enabled? %>
+            <% if managed_app.auto_deploy_by %>
+              <p class="hint"><%= t("guardrails.form.auto_deploy_by", name: managed_app.auto_deploy_by.display_name) %></p>
+            <% end %>
+            <% if managed_app.auto_deploy_checked_at %>
+              <p class="hint"><%= t("guardrails.form.auto_deploy_last", time: time_ago_in_words(managed_app.auto_deploy_checked_at),
+                                    status: t("guardrails.form.auto_deploy_statuses.#{managed_app.auto_deploy_status}",
+                                              detail: managed_app.auto_deploy_detail, default: managed_app.auto_deploy_status.to_s)) %></p>
+            <% end %>
+          <% end %>
+        </div>
       </div>
     </section>
   <% end %>

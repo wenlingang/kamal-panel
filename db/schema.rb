@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_25_090000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_25_100000) do
   create_table "alert_events", force: :cascade do |t|
     t.integer "alert_rule_id", null: false
     t.datetime "created_at", null: false
@@ -220,6 +220,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_25_090000) do
     t.string "action_name", default: "deploy", null: false
     t.integer "api_token_id"
     t.integer "audit_log_id"
+    t.boolean "auto_deploy", default: false, null: false
     t.string "config_digest"
     t.datetime "created_at", null: false
     t.datetime "decided_at"
@@ -326,6 +327,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_25_090000) do
   end
 
   create_table "managed_apps", force: :cascade do |t|
+    t.integer "auto_deploy_by_id"
+    t.datetime "auto_deploy_checked_at"
+    t.string "auto_deploy_detail"
+    t.boolean "auto_deploy_enabled", default: false, null: false
+    t.string "auto_deploy_status"
+    t.string "auto_deploy_version"
     t.boolean "config_from_git", default: false, null: false
     t.string "config_path", default: "config/deploy.yml", null: false
     t.text "config_yaml", null: false
@@ -358,6 +365,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_25_090000) do
     t.integer "ssh_credential_id"
     t.datetime "updated_at", null: false
     t.string "version_format", default: "sha", null: false
+    t.index ["auto_deploy_by_id"], name: "index_managed_apps_on_auto_deploy_by_id"
     t.index ["deploys_paused_by_id"], name: "index_managed_apps_on_deploys_paused_by_id"
     t.index ["git_connection_id"], name: "index_managed_apps_on_git_connection_id"
     t.index ["hook_token_digest"], name: "index_managed_apps_on_hook_token_digest", unique: true
@@ -500,6 +508,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_25_090000) do
   add_foreign_key "managed_apps", "credentials", column: "ssh_credential_id"
   add_foreign_key "managed_apps", "git_connections"
   add_foreign_key "managed_apps", "registry_credentials"
+  add_foreign_key "managed_apps", "users", column: "auto_deploy_by_id", on_delete: :nullify
   add_foreign_key "managed_apps", "users", column: "deploys_paused_by_id"
   add_foreign_key "observations", "managed_apps"
   add_foreign_key "proxy_targets", "managed_apps"

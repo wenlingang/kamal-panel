@@ -6,6 +6,8 @@
 #   (ManagedApp#mcp_actions_allowed). Nothing an MCP client does runs anything: a person signed in to
 #   the panel confirms it. The token's own user may confirm it there, unless the app also needs a
 #   second person, which still applies.
+# - A deploy AutoDeploy found ready for a protected app (auto_deploy set, requested as the admin who
+#   turned auto deploy on). Nobody asked for it, so anyone who may deploy approves it, the admin too.
 #
 # Approving runs it through the usual path (AuditLog.start!, RunActionJob).
 class DeployApproval < ApplicationRecord
@@ -35,6 +37,7 @@ class DeployApproval < ApplicationRecord
     # Turning MCP off (for the panel or the app), revoking the token or the requester losing the
     # right to deploy the app takes back what it asked for.
     return false if via_mcp? && !mcp_request_live?
+    return managed_app.auto_deploy_enabled? if auto_deploy?
     return true if approver.id != user_id
 
     via_mcp? && !managed_app.require_deploy_approval?
