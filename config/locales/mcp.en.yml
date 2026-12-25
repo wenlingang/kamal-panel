@@ -5,7 +5,7 @@ en:
   api_tokens:
     index:
       title: API tokens
-      subtitle: Personal tokens that let MCP clients (Claude Code, Cursor) read the panel as you. Read-only.
+      subtitle: Personal tokens that let MCP clients (Claude Code, Cursor) read the panel as you, and request deploys and restarts of apps an admin opened to it. Requests run only once confirmed in the panel.
       created_once: Copy this token now. It will not be shown again.
       claude_code_hint: "Add it to Claude Code:"
       mcp_switch: MCP endpoint
@@ -21,7 +21,7 @@ en:
       days:
         one: "%{count} day"
         other: "%{count} days"
-      read_only_hint: "Read-only: apps, status, deploys, logs, alerts and metrics, limited to what your role can see. No secrets or deploy.yml."
+      read_only_hint: "Apps, status, deploys, logs, alerts and metrics, limited to what your role can see. No secrets or deploy.yml. For apps an admin opened to MCP requests: deploy and restart requests, run only once confirmed on the deploy tab."
       create: Create token
       mine: Your tokens
       others: Other members' tokens

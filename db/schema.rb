@@ -233,6 +233,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_25_090000) do
     t.index ["audit_log_id"], name: "index_deploy_approvals_on_audit_log_id"
     t.index ["decided_by_id"], name: "index_deploy_approvals_on_decided_by_id"
     t.index ["managed_app_id"], name: "index_deploy_approvals_on_managed_app_id"
+    t.index ["managed_app_id"], name: "index_deploy_approvals_one_pending_mcp", unique: true, where: "status = 'pending' AND api_token_id IS NOT NULL"
     t.index ["user_id"], name: "index_deploy_approvals_on_user_id"
   end
 

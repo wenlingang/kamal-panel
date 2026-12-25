@@ -32,7 +32,8 @@ class DeployApproval < ApplicationRecord
 
   def approvable_by?(approver)
     return false unless pending?
-    # Turning MCP off (for the panel or the app) or revoking the token takes back what it asked for.
+    # Turning MCP off (for the panel or the app), revoking the token or the requester losing the
+  # right to deploy the app takes back what it asked for.
     return false if via_mcp? && !mcp_request_live?
     return true if approver.id != user_id
 
@@ -40,7 +41,8 @@ class DeployApproval < ApplicationRecord
   end
 
   def mcp_request_live?
-    InstanceSetting.mcp_enabled? && managed_app.mcp_actions_allowed? && api_token&.usable?
+    InstanceSetting.mcp_enabled? && managed_app.mcp_actions_allowed? && api_token&.usable? &&
+      ManagedAppPolicy.new(user, managed_app).act?
   end
 
   # What the request is bound to: a deploy may take deploy.yml from the repository at the version,
