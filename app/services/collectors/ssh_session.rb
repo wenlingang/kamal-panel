@@ -102,9 +102,13 @@ module Collectors
 
       # Regardless of the total time for connect + auth, wrap it in a Timeout here as an overall
       # deadline.
+      # `host` is the servers: entry as written; a "user@host" there wins over ssh.user, as it does in
+      # Kamal (the parser has already refused a host port that differs from ssh.port).
       def connect(host)
+        spec = Kamal::HostSpec.parse(host) or raise Net::SSH::Exception, "主机 #{host.inspect} 的写法不受支持"
+
         Timeout.timeout(connect_timeout) do
-          Net::SSH.start(host, ssh_user, **net_ssh_options, host_key_alias: SshHostKey.host_alias(host, ssh_options))
+          Net::SSH.start(spec.hostname, spec.user || ssh_user, **net_ssh_options, host_key_alias: SshHostKey.host_alias(host, ssh_options))
         end
       rescue Net::SSH::HostKeyMismatch => e
         raise Net::SSH::HostKeyMismatch, I18n.t("collectors.host_key_mismatch", detail: e.message)

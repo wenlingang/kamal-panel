@@ -31,6 +31,17 @@ class Collectors::SshSessionTest < ExecutionLayerTest
     end
   end
 
+  test "a user written on the host wins over ssh.user, as in Kamal" do
+    managed_app.update!(config_yaml: managed_app.config_yaml.sub("- 127.0.0.1", "- deploy@127.0.0.1").sub("user: deploy", "user: nobody"))
+    session = Collectors::SshSession.new(managed_app)
+
+    results = session.capture_many([ "deploy@127.0.0.1" ]) { "whoami" }
+
+    assert_nil results["deploy@127.0.0.1"].error
+    assert_equal "deploy", results["deploy@127.0.0.1"].stdout.strip
+    assert SshHostKey.exists?(host: "[127.0.0.1]:#{FakeHost::NODES.fetch("node-1")}")
+  end
+
   test "capture_many isolates each host's failure without affecting other hosts" do
     session = Collectors::SshSession.new(managed_app)
 

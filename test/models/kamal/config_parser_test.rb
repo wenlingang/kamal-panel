@@ -271,7 +271,7 @@ class Kamal::ConfigParserTest < ActiveSupport::TestCase
       "host%0aname",         # literal "%0a" (percent is not in the charset)
       "user@host@evil",      # multiple @
       "主机名.example.com",  # non-ASCII
-      "-oProxyCommand=x"    # leading hyphen: see the comment above HOST_FORMAT, argument injection
+      "-oProxyCommand=x"    # leading hyphen: see Kamal::HostSpec::NAME, argument injection
     ].each do |bad_host|
       error = assert_raises(Kamal::ConfigParser::ParseError, "should reject #{bad_host.inspect}") do
         Kamal::ConfigParser.call(yaml: yaml_with_servers([ bad_host ]), destination: "production")
@@ -279,6 +279,33 @@ class Kamal::ConfigParserTest < ActiveSupport::TestCase
 
       assert_match(/servers 里的主机名\/IP 不合法/, error.message, "rejecting #{bad_host.inspect} should give a host format error, not some other error")
     end
+  end
+
+  test "servers accept a per-host user, IPv6 and a host port equal to ssh.port" do
+    hosts = [ "admin@10.0.0.1", "10.0.0.2:2201", "admin@10.0.0.3:2201", "::1", "[2001:db8::5]:2201" ]
+
+    config = Kamal::ConfigParser.call(yaml: yaml_with_servers(hosts), destination: "production")
+
+    assert_equal hosts, config.app_hosts
+  end
+
+  # SSHKit lets ssh.port override the port on the host, so Kamal would connect to 2201 here.
+  test "a host port that differs from ssh.port is rejected with the reason" do
+    [ "10.0.0.1:2222", "admin@10.0.0.1:22", "[::1]:22" ].each do |host|
+      error = assert_raises(Kamal::ConfigParser::ParseError, host) do
+        Kamal::ConfigParser.call(yaml: yaml_with_servers([ host ]), destination: "production")
+      end
+
+      assert_match(/Kamal 实际会用 ssh\.port（2201）连接/, error.message, host)
+    end
+  end
+
+  test "a user in front of an IPv6 address is rejected, since SSHKit misreads it" do
+    error = assert_raises(Kamal::ConfigParser::ParseError) do
+      Kamal::ConfigParser.call(yaml: yaml_with_servers([ "admin@[::1]" ]), destination: "production")
+    end
+
+    assert_match(/servers 里的主机名\/IP 不合法/, error.message)
   end
 
   # Counts real subprocess runs, to tell a cache hit from a fresh parse.
