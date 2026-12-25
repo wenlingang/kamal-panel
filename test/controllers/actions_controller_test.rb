@@ -75,6 +75,15 @@ class ActionsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "v2", Actions::Start.version_for(@managed_app)
   end
 
+  test "start falls back to the version the panel saw converge when the app predates the panel" do
+    @managed_app.update_column(:last_converged_version, "v7")
+    Observation.create!(managed_app: @managed_app, host: "127.0.0.1", role: "web",
+                        container_name: "blog-web-production-v7", version: "v7",
+                        docker_status: "exited", reachable: true, observed_at: Time.current)
+
+    assert_equal "v7", Actions::Start.version_for(@managed_app)
+  end
+
   test "start with no running host and no deploy on record says why instead of starting nothing" do
     sign_in("admin")
     assert_no_difference("AuditLog.count") do

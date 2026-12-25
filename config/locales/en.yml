@@ -385,9 +385,6 @@ en:
         start: Start
         start_confirm: |-
           Start %{name}?
-          Starts the existing containers on %{hosts}.
-        start_confirm_version: |-
-          Start %{name}?
           Starts the existing containers of version %{version} on %{hosts}.
         stop: Stop…
         stop_warning: The service really goes offline, until someone clicks Start again.
