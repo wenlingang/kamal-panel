@@ -1,7 +1,7 @@
 class UsersController < ApplicationController
-  authorize :manage, on: User, only: %i[ index new create edit update deactivate reactivate ]
+  authorize :manage, on: User, only: %i[ index new create edit update deactivate reactivate reset_two_factor ]
 
-  before_action :set_user, only: %i[ edit update deactivate reactivate ]
+  before_action :set_user, only: %i[ edit update deactivate reactivate reset_two_factor ]
   before_action :set_password_setup, only: :create
 
   def index
@@ -93,6 +93,21 @@ class UsersController < ApplicationController
     @user.reactivate!
     AuditLog.record_access!(user: Current.user, action_name: "user.reactivate", target_user: @user)
     redirect_to users_path, notice: t("flash.user.reactivated", email: @user.email_address)
+  end
+
+  # For someone locked out (lost phone and recovery codes). Only off, never on: the secret is only
+  # ever set by its owner scanning it. Not for yourself: your own goes through the account page,
+  # which asks for the password and a code, so a hijacked admin session can't drop it here.
+  def reset_two_factor
+    if @user == Current.user
+      return redirect_to edit_user_path(@user), alert: t("flash.two_factor.self_reset")
+    end
+
+    if @user.two_factor_enabled?
+      @user.disable_two_factor!
+      AuditLog.record_access!(user: Current.user, action_name: "user.reset_two_factor", target_user: @user)
+    end
+    redirect_to edit_user_path(@user), notice: t("flash.two_factor.reset", email: @user.email_address)
   end
 
   private

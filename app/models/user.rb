@@ -1,4 +1,6 @@
 class User < ApplicationRecord
+  include TwoFactor
+
   ROLES = %w[admin developer ops].freeze
 
   has_secure_password

@@ -44,3 +44,25 @@
     <% end %>
   </div>
 </section>
+
+<%# Admins only see whether it is on, and can turn it off for someone locked out; the secret and
+    recovery codes are never shown here. %>
+<section class="section">
+  <div class="section-head">
+    <h2><%= t("users.two_factor.title") %></h2>
+  </div>
+  <div class="panel">
+    <% if @user.two_factor_enabled? %>
+      <p><%= status_badge(:ok, t("users.two_factor.on")) %></p>
+      <% if @user == Current.user %>
+        <p class="hint"><%= t("users.two_factor.self_hint") %></p>
+      <% else %>
+        <p class="hint"><%= t("users.two_factor.reset_hint") %></p>
+        <%= button_to t("users.two_factor.reset"), reset_two_factor_user_path(@user), method: :post,
+                      class: "btn btn-danger", form: { data: { turbo_confirm: t("users.two_factor.reset_confirm", email: @user.email_address) } } %>
+      <% end %>
+    <% else %>
+      <p><%= t("users.two_factor.off") %></p>
+    <% end %>
+  </div>
+</section>

@@ -57,6 +57,15 @@ module Authentication
       end
     end
 
+    # Marks this browser as one that signed in to the account (SessionsController's per-account
+    # failure counter). Set only once the whole sign-in succeeded, two-step code included.
+    def remember_device_for(user)
+      user_id, device, = cookies.signed[:known_account]
+      device = SecureRandom.hex(16) unless user_id == user.id && device.present?
+      cookies.signed[:known_account] = { value: [ user.id, device, user.password_salt.last(10) ], expires: 1.year,
+                                         httponly: true, same_site: :lax, secure: request.ssl? }
+    end
+
     def terminate_session
       Current.session.destroy
       cookies.delete(:session_id)

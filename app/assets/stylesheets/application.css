@@ -4080,3 +4080,32 @@ pre.diff {
 pre.diff .diff-add { color: var(--ok-ink); }
 pre.diff .diff-del { color: var(--unhealthy-ink); }
 pre.diff .diff-hunk { color: var(--ink-muted); }
+
+/* Two-step verification setup (account → two-step verification). The QR code keeps a white
+   quiet zone in dark mode too: phone cameras read dark-on-light. */
+.steps {
+  display: grid;
+  gap: var(--space-lg);
+  margin: 0;
+  padding-left: 1.25em;
+}
+
+.qr-code {
+  display: inline-block;
+  margin: var(--space-sm) 0;
+  padding: var(--space-sm);
+  background: #fff;
+  border: var(--hairline) solid var(--rule);
+  border-radius: var(--radius-panel);
+  line-height: 0;
+}
+
+.qr-code img {
+  width: 180px;
+  height: 180px;
+}
+
+/* The second sign-in step has a line of explanation between the title and the form. */
+.auth-card > .hint {
+  margin-bottom: var(--space-md);
+}

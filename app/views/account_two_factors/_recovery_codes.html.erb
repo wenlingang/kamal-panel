@@ -1,0 +1,10 @@
+<%# Shown once, right after they were made; only their digests are kept. Kept out of Turbo's page
+    cache too, or going back would show them again. %>
+<% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
+<section class="section">
+  <div class="panel">
+    <p><strong><%= t("account_two_factors.recovery_codes.title") %></strong></p>
+    <p class="hint"><%= t("account_two_factors.recovery_codes.hint", count: codes.size) %></p>
+    <pre class="mono"><%= codes.join("\n") %></pre>
+  </div>
+</section>

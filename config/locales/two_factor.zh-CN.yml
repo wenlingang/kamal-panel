@@ -1,0 +1,73 @@
+zh-CN:
+  layouts:
+    application:
+      two_factor: 两步验证
+  flash:
+    two_factor:
+      bad_code: 验证码不正确或已用过，请输入验证器里的最新验证码。
+      expired: 登录已超时，请重新输入密码。
+      locked: "验证码错误次数过多，请 %{minutes} 分钟后再登录。"
+      enabled: 两步验证已开启，其他设备上的登录已退出。请把下面的恢复码保存好。
+      disabled: 两步验证已关闭。
+      codes_regenerated: 已生成新的恢复码，旧的全部作废。
+      self_reset: 不能在这里关闭自己的两步验证，请到「两步验证」页操作。
+      reset: "已关闭 %{email} 的两步验证，对方下次登录只需密码，可以再自行开启。"
+  two_factor_logins:
+    new:
+      title: 两步验证
+      lead: 打开手机上的验证器（如 Google Authenticator、1Password），输入 Kamal Panel 当前显示的 6 位验证码。
+      code: 验证码
+      recovery_hint: 手机不在身边时，可以输入一个恢复码，每个恢复码只能用一次。
+      submit: 验证并登录
+      back: 返回登录
+  account_two_factors:
+    show:
+      title: 两步验证
+      subtitle: 登录时除了密码还要输入手机验证器上的验证码，密码泄露也登录不了面板。面板保存着所有服务器的 SSH 私钥，建议每个人都开启。
+      "on": 已开启
+      on_since: "%{time} 开启，还剩 %{count} 个恢复码未使用。"
+      "off": 未开启
+      off_hint: 需要一个验证器应用：Google Authenticator、Microsoft Authenticator、1Password 等都可以。
+      enable: 开启两步验证
+      regenerate: 重新生成恢复码
+      regenerate_hint: 恢复码用完或者丢了时使用。生成后旧的恢复码全部作废。
+      regenerate_submit: 生成新的恢复码
+      disable: 关闭两步验证
+      disable_hint: 关闭后登录只需密码。
+      current_password: 当前密码
+      code: 验证码或恢复码
+      disable_submit: 关闭两步验证
+    new:
+      back: 两步验证
+      title: 开启两步验证
+      subtitle: 两步完成，开启后其他设备上的登录会退出。
+      scan: 用验证器应用扫描二维码。
+      qr_label: 两步验证二维码
+      manual: 扫不了码时，在验证器里选择手动输入，填这串密钥：
+      confirm: 输入验证器里显示的 6 位验证码和当前密码。
+      code: 验证码
+      current_password: 当前密码
+      submit: 开启
+    recovery_codes:
+      title: 恢复码只显示这一次
+      hint: "手机丢了或换了时，可以用恢复码代替验证码登录。共 %{count} 个，每个只能用一次。请保存到密码管理器或打印出来。"
+  users:
+    two_factor:
+      title: 两步验证
+      "on": 已开启
+      "off": 未开启。只能由本人在「两步验证」页开启。
+      self_hint: 你自己的两步验证请在「两步验证」页管理。
+      reset_hint: 对方手机和恢复码都丢了时，可以在这里关闭，对方登录后可以重新开启。
+      reset: 关闭两步验证
+      reset_confirm: "确定关闭 %{email} 的两步验证吗？关闭后只凭密码就能登录这个账号。"
+  audit:
+    actions:
+      user:
+        enable_two_factor: 开启两步验证
+        disable_two_factor: 关闭两步验证
+        reset_two_factor: 管理员关闭两步验证
+        regenerate_recovery_codes: 重新生成恢复码
+        use_recovery_code: 用恢复码登录
+    details:
+      user:
+        recovery_codes_left: "还剩 %{count} 个恢复码"
