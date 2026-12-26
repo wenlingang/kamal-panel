@@ -3,7 +3,7 @@
 class Kamal::ParsedConfig
   attr_reader :service, :destination, :roles, :app_hosts, :primary_host,
               :registry_server, :registry_password_env, :registry_username, :ssh_options,
-              :image, :repository, :accessories
+              :image, :repository, :accessories, :aliases
 
   def initialize(attributes)
     @service               = attributes.fetch("service")
@@ -22,6 +22,8 @@ class Kamal::ParsedConfig
     @repository            = attributes["repository"]
     # [{ name:, hosts:, image:, container_name: }]
     @accessories           = Array(attributes["accessories"]).map(&:symbolize_keys)
+    # [{ name:, command:, shadowed: }], the raw aliases: section (see #alias_refusal).
+    @aliases               = Array(attributes["aliases"]).map(&:symbolize_keys)
   end
 
   def role_names
@@ -67,4 +69,53 @@ class Kamal::ParsedConfig
   def all_hosts
     (app_hosts + accessories.flat_map { |accessory| Array(accessory[:hosts]) }).uniq
   end
+
+  # Options an alias may not carry: -i needs a terminal the panel doesn't have, and -c/-d would make
+  # Kamal read a different config than the one the panel shows and checks.
+  ALIAS_FORBIDDEN_OPTIONS = /\A(?:-[a-zA-Z]*[icd][a-zA-Z]*|--(?:interactive|config-file|destination)(?:=.*)?)\z/
+
+  def alias_entry(name)
+    aliases.detect { |entry| entry[:name] == name.to_s }
+  end
+
+  # Why the panel won't run this alias, or nil when it will. Only one-off commands run: `app exec`
+  # or `accessory exec`, without a terminal, against this app's own config. Anything else an alias
+  # can expand to (deploy, remove, server exec, proxy reboot) already has its own guarded button or
+  # reaches past the app, so it stays on the command line.
+  def alias_refusal(name)
+    entry = alias_entry(name) or return :unknown
+    return :shadowed if entry[:shadowed]
+
+    words = alias_words(entry)
+    return :not_exec unless words && %w[ app accessory ].include?(words[0]) && words[1] == "exec"
+    return :unknown_accessory if words[0] == "accessory" && !accessory_names.include?(words[2])
+    return :interactive_or_retarget if words.any? { |word| word.match?(ALIAS_FORBIDDEN_OPTIONS) }
+
+    nil
+  end
+
+  def runnable_alias_names
+    aliases.map { |entry| entry[:name] }.select { |name| alias_refusal(name).nil? }
+  end
+
+  # The hosts an alias runs on: the accessory's hosts for `accessory exec`, otherwise the primary
+  # host under -p/--primary and every app host without it. -r/-h only narrow this further, so the
+  # list may overstate but never understate.
+  def alias_hosts(name)
+    words = alias_words(alias_entry(name)) || []
+    if words[0] == "accessory"
+      Array(accessory(words[2])&.dig(:hosts))
+    elsif words.any? { |word| word == "--primary" || word.match?(/\A-[a-zA-Z]*p[a-zA-Z]*\z/) }
+      [ primary_host ].compact
+    else
+      app_hosts
+    end
+  end
+
+  private
+    def alias_words(entry)
+      Shellwords.split(entry[:command].to_s) if entry
+    rescue ArgumentError
+      nil
+    end
 end
