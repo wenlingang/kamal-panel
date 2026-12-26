@@ -439,6 +439,10 @@ zh-CN:
         restart: 重启代理…
         restart_warning: 影响的不只是 %{name}：%{hosts} 上所有应用的请求都会短暂中断。
         restart_submit: 确认重启代理
+        reboot_explain: 重启只会重启原来那个 kamal-proxy 容器。升级 Kamal 后发布提示 kamal-proxy 版本太旧（"is too old"），或改了 deploy.yml 里 proxy 的运行配置，要用「重建并升级代理」：删掉旧容器，按当前 Kamal 要求的版本和配置重新启动。仅管理员可执行。
+        reboot: 重建并升级代理…
+        reboot_warning: 影响的不只是 %{name}：%{hosts} 上会逐台删除并重建 kamal-proxy，每台重建期间这台主机上所有应用的请求都会中断片刻。
+        reboot_submit: 确认重建并升级代理
       housekeeping:
         title: 维护
         prune: 清理旧镜像
@@ -446,6 +450,11 @@ zh-CN:
         prune_confirm: |-
           清理 %{name} 的旧容器和镜像？
           在 %{hosts} 上执行；被清理掉的版本之后无法回滚。
+        bootstrap: 初始化主机（安装 Docker）
+        bootstrap_explain: 给应用新加的主机还没装 Docker 时用：在没有 Docker 的主机上安装 Docker，已经装好的主机跳过。仅管理员可执行。
+        bootstrap_confirm: |-
+          初始化 %{name} 的主机？
+          在 %{hosts} 中没有 Docker 的主机上，会以 root 身份（或通过 sudo）下载并执行 get.docker.com 的安装脚本，并把 SSH 用户加入 docker 组。
     refreshing:
       collecting: 正在向各机器采集……
     deploy_alerts:
@@ -885,6 +894,8 @@ zh-CN:
       accessory_restart: 重启附属服务
       accessory_reboot: 重建附属服务
       proxy_restart: 重启代理
+      proxy_reboot: 重建并升级代理
+      server_bootstrap: 初始化主机
       prune: 清理旧镜像
       logs: 查看日志
       # Access actions (AuditLog::ACCESS_ACTIONS). A dot in an action name is the hierarchy

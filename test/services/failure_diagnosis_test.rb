@@ -18,6 +18,7 @@ class FailureDiagnosisTest < ActiveSupport::TestCase
       "ERROR: failed to solve: failed to compute cache key: \"/config/master.key\": not found" => "build_copy_missing",
       "npm error Missing script: \"build\"" => "build_npm_script",
       "Could not resolve host: github.com" => "network",
+      "ERROR (RuntimeError): kamal-proxy version v0.8.7 is too old, run `kamal proxy reboot` in order to update to at least v0.9.0" => "proxy_too_old",
       "some output\n[面板] 执行超时，已终止" => "timed_out"
     }.each do |output, expected|
       assert_equal expected, key_for(output), "expected #{expected} for: #{output}"
@@ -28,6 +29,28 @@ class FailureDiagnosisTest < ActiveSupport::TestCase
     assert_equal({ "key" => "secret_missing", "args" => { "name" => "DATABASE_URL" } },
                  FailureDiagnosis.call("ERROR (Kamal::ConfigurationError): Secret 'DATABASE_URL' not found in .kamal/secrets"))
     assert_equal "deploy@10.0.0.1", FailureDiagnosis.call("Authentication failed for user deploy@10.0.0.1")["args"]["user"]
+  end
+
+  # proxy_restart can't fix an outdated kamal-proxy, and a member can't run the reboot: the fix
+  # names the button an admin uses. Other things being "too old" are not this.
+  test "an outdated kamal-proxy points at the Actions tab's proxy reboot" do
+    output = "ERROR (RuntimeError): kamal-proxy version v0.8.7 is too old, run `kamal proxy reboot` in order to update to at least v0.9.0"
+    assert_equal "proxy_too_old", key_for("Pulling image...\n" + output)
+
+    %i[en zh-CN].each do |locale|
+      fix = FailureDiagnosis.explain({ "key" => "proxy_too_old" }, locale:)[:fix]
+      button = I18n.t("managed_apps.actions_panel.proxy.reboot", locale:).delete_suffix("…")
+      assert_includes fix, button, "#{locale} fix should name the button"
+    end
+    assert_not_equal "proxy_too_old", key_for("Your bundler version is too old")
+  end
+
+  test "missing Docker points at the Actions tab's host setup instead of a command only a shell can run" do
+    %i[en zh-CN].each do |locale|
+      fix = FailureDiagnosis.explain({ "key" => "docker_missing" }, locale:)[:fix]
+      assert_includes fix, I18n.t("managed_apps.actions_panel.housekeeping.bootstrap", locale:)
+      assert_not_includes fix, "kamal server bootstrap"
+    end
   end
 
   test "nothing recognisable gives no diagnosis" do

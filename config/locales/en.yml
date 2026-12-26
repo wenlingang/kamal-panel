@@ -423,6 +423,10 @@ en:
         restart: Restart proxy…
         restart_warning: 'Not just %{name}: requests to every app on %{hosts} are briefly interrupted.'
         restart_submit: Restart proxy
+        reboot_explain: Restarting keeps the same kamal-proxy container. When a deploy says kamal-proxy "is too old" after a Kamal upgrade, or after changing the proxy run settings in deploy.yml, use "Rebuild and upgrade proxy" instead. It removes the old container and starts one with the version and settings the current Kamal wants. Admins only.
+        reboot: Rebuild and upgrade proxy…
+        reboot_warning: 'Not just %{name}: kamal-proxy is removed and rebuilt on %{hosts}, one host at a time, and requests to every app on each host are interrupted while it rebuilds.'
+        reboot_submit: Rebuild and upgrade proxy
       housekeeping:
         title: Housekeeping
         prune: Prune old images
@@ -430,6 +434,11 @@ en:
         prune_confirm: |-
           Prune old containers and images of %{name}?
           Runs on %{hosts}; versions pruned away can't be rolled back to afterwards.
+        bootstrap: Set up hosts (install Docker)
+        bootstrap_explain: For a host newly added to the app that has no Docker yet. Installs Docker on the hosts that lack it and skips the rest. Admins only.
+        bootstrap_confirm: |-
+          Set up the hosts of %{name}?
+          On each host of %{hosts} without Docker, the get.docker.com install script is downloaded and run as root (or through sudo), and the SSH user is added to the docker group.
     refreshing:
       collecting: Collecting from each machine…
     deploy_alerts:
@@ -878,6 +887,8 @@ en:
       accessory_restart: Restart accessory
       accessory_reboot: Rebuild accessory
       proxy_restart: Restart proxy
+      proxy_reboot: Rebuild and upgrade proxy
+      server_bootstrap: Set up hosts
       prune: Prune old images
       logs: View logs
       user:

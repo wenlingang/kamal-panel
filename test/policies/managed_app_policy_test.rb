@@ -35,10 +35,17 @@ class ManagedAppPolicyTest < ActiveSupport::TestCase
   # a test of an authorization rule into a change to the action registry.
   class ReadOnlyAction
     def self.mutating? = false
+    def self.changes_host? = false
   end
 
   class MutatingAction
     def self.mutating? = true
+    def self.changes_host? = false
+  end
+
+  class HostChangingAction
+    def self.mutating? = true
+    def self.changes_host? = true
   end
 
   test "run?: actions that change production state are narrowed by action permission" do
@@ -48,6 +55,18 @@ class ManagedAppPolicyTest < ActiveSupport::TestCase
       "developer must not be able to act on apps outside their own"
     assert policy(@developer, @mine).run?(MutatingAction)
     assert policy(@admin, @theirs).run?(MutatingAction)
+  end
+
+  # Replacing the shared kamal-proxy or installing Docker as root reaches every app on the host,
+  # not just the ones a member was trusted with.
+  test "run?: actions that change the hosts themselves are admin-only" do
+    refute policy(@developer, @mine).run?(HostChangingAction),
+      "a member must not change the hosts even for an app of their own"
+    refute policy(@ops, @mine).run?(HostChangingAction)
+    assert policy(@admin, @theirs).run?(HostChangingAction)
+
+    @mine.deactivate!
+    refute policy(@admin, @mine).run?(HostChangingAction)
   end
 
   # A deactivated app accepts no actions. The guard sits at the top of the policy, so one

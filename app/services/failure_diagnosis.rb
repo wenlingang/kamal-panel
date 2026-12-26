@@ -22,6 +22,10 @@ module FailureDiagnosis
     rule("timed_out", /\[面板\] 执行超时|\[panel\] timed out/),
     rule("deploy_lock", /Deploy lock (?:found|already in place)|deploy lock is held/i,
          command: "kamal lock status"),
+    # Kamal refuses to deploy behind a kamal-proxy older than its minimum ("kamal-proxy version
+    # v0.8.0 is too old, run `kamal proxy reboot` ..."); the fix points at the Actions tab's reboot.
+    rule("proxy_too_old", /kamal-proxy[^\n]*\bis too old\b|\bis too old\b[^\n]*kamal-proxy/i,
+         command: "kamal proxy reboot --rolling"),
 
     # Reaching the hosts.
     rule("host_key_mismatch", /HostKeyMismatch|fingerprint .* does not match|REMOTE HOST IDENTIFICATION HAS CHANGED/i,

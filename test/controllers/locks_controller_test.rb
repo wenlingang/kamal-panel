@@ -36,6 +36,8 @@ class LocksControllerTest < ActionDispatch::IntegrationTest
     assert_select "#action-group-accessories tr#accessory-db button", text: I18n.t("managed_apps.actions_panel.accessories.restart")
     assert_select "#action-group-accessories tr#accessory-cache input[name=name][value=accessory_reboot]"
     assert_select "#action-group-proxy input[name=name][value=proxy_restart]"
+    assert_select "#action-group-proxy details.confirm-action input[name=name][value=proxy_reboot]"
+    assert_select "#action-group-housekeeping button", text: I18n.t("managed_apps.actions_panel.housekeeping.bootstrap")
     assert_select "#action-group-housekeeping button", text: I18n.t("managed_apps.actions_panel.housekeeping.prune")
   end
 

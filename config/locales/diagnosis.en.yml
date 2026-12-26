@@ -11,6 +11,9 @@ en:
     deploy_lock:
       cause: "Another deploy holds Kamal's deploy lock on this app."
       fix: "Wait for it to finish. If nothing is deploying (a run that died halfway), release the lock with \"Force unlock\" on the Actions tab."
+    proxy_too_old:
+      cause: "The kamal-proxy on a host is older than the minimum version this Kamal requires (common after a Kamal upgrade), so the deploy was refused."
+      fix: "Ask an admin to use \"Rebuild and upgrade proxy\" under Proxy on the Actions tab. It removes the old kamal-proxy and rebuilds it at the new version one host at a time, briefly interrupting every app on those hosts. Then deploy again."
     host_key_mismatch:
       cause: "A host's SSH key is not the one the panel saw before, so the connection was refused."
       fix: "If the server was rebuilt or replaced, remove the old key and connect again. If it wasn't, someone may be in between: check before trusting the new key."
@@ -22,7 +25,7 @@ en:
       fix: "Check the host is up, its address in deploy.yml is right, and port 22 (or the configured port) is open to the panel."
     docker_missing:
       cause: "Docker isn't installed on a host, and every Kamal deploy needs it."
-      fix: "Install Docker on the host as root, or run \"kamal server bootstrap\", then deploy again."
+      fix: "Ask an admin to use \"Set up hosts (install Docker)\" under Housekeeping on the Actions tab (the SSH user must be root or have passwordless sudo), or run the command below on the host as root, then deploy again."
     docker_permission:
       cause: "The SSH user isn't allowed to use Docker on the host."
       fix: "Add the user to the docker group on the host, then log out and back in (or deploy as root)."
