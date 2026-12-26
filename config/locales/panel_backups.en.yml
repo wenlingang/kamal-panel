@@ -22,6 +22,7 @@ en:
     create:
       started: The panel database backup has started; refresh in a moment for the result.
       not_enabled: Panel backups are not turned on.
+      already_running: A panel backup is already running; try again when it finishes.
     runner:
       interrupted: The panel restarted during the backup; it did not finish.
 

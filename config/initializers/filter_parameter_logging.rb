@@ -11,3 +11,7 @@ Rails.application.config.filter_parameters += [
   # The two-step verification field also takes recovery codes, which work until used.
   /\Acode\z/
 ]
+
+# Backup downloads redirect to a signed object-storage link: whoever reads the log could fetch the
+# whole dump while it is valid. "Redirected to [FILTERED]" instead.
+Rails.application.config.filter_redirect << /X-Amz-Signature=/

@@ -8,6 +8,8 @@ class PanelBackupsController < ApplicationController
 
   def create
     return redirect_to(backup_destinations_path, alert: t(".not_enabled")) unless InstanceSetting.current.panel_backup_enabled?
+    # The job would drop a second copy while one runs (limits_concurrency); say so instead of "started".
+    return redirect_to(backup_destinations_path, alert: t(".already_running")) if PanelBackup.where(state: "running").exists?
 
     PanelBackupJob.perform_later(Current.user)
     AuditLog.record_access!(user: Current.user, action_name: "panel_backup.run")

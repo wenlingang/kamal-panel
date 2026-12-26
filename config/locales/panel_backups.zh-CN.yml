@@ -22,6 +22,7 @@ zh-CN:
     create:
       started: 已开始备份面板数据库，稍后刷新查看结果。
       not_enabled: 还没开启面板自身备份。
+      already_running: 已有一份面板备份在进行中，等它完成后再试。
     runner:
       interrupted: 面板在备份过程中重启，这次备份没有完成。
 

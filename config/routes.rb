@@ -117,8 +117,8 @@ Rails.application.routes.draw do
     post :check, on: :member
   end
   # The panel's own database: settings (destination, keep), "back up now", and downloading a copy.
-  resource :panel_backup_settings, only: :update, path: "settings/backups/panel"
-  resources :panel_backups, only: :create, path: "settings/backups/panel/runs" do
+  resource :panel_backup_settings, only: :update, path: "settings/panel-backup"
+  resources :panel_backups, only: :create, path: "settings/panel-backup/runs" do
     get :download, on: :member
   end
 

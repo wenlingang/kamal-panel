@@ -46,6 +46,10 @@ class PanelBackupsControllerTest < ActionDispatch::IntegrationTest
     InstanceSetting.current.update!(panel_backup_destination: @destination)
     assert_enqueued_jobs(1, only: PanelBackupJob) { post panel_backups_path }
     assert_equal "panel_backup.run", AuditLog.last.action_name
+
+    PanelBackup.create!(backup_destination: @destination, state: "running", started_at: Time.current)
+    assert_no_enqueued_jobs(only: PanelBackupJob) { post panel_backups_path }
+    assert_equal I18n.t("panel_backups.create.already_running"), flash[:alert]
   end
 
   test "download redirects to a short-lived signed link, audited" do
@@ -56,7 +60,7 @@ class PanelBackupsControllerTest < ActionDispatch::IntegrationTest
     get download_panel_backup_path(backup)
 
     assert_response :redirect
-    assert_match %r{\Ahttps://backups\.acct\.r2\.cloudflarestorage\.com/kamal-panel/x\.sqlite3\.gz\?.*X-Amz-Expires=300}, response.location
+    assert_match %r{\Ahttps://acct\.r2\.cloudflarestorage\.com/backups/kamal-panel/x\.sqlite3\.gz\?.*X-Amz-Expires=300}, response.location
     assert_equal "panel_backup.download", AuditLog.last.action_name
   end
 
