@@ -32,6 +32,8 @@ class LocalStorageTest < ActiveSupport::TestCase
   test "keys can't leave the directory" do
     assert_raises(ObjectStorage::Error) { @storage.put("../escape", StringIO.new("x"), size: 1) }
     assert_raises(ObjectStorage::Error) { @storage.path_for("/etc/passwd") }
+    @storage.put("~backups/a", StringIO.new("x"), size: 1) # a literal folder name, not a home directory
+    assert File.file?(File.join(@dir, "~backups/a"))
   end
 
   test "check writes and removes a marker, and reports an unwritable directory" do

@@ -33,6 +33,8 @@ en:
       models:
         backup_destination:
           attributes:
+            provider:
+              in_use: "can't change once backups are stored here; add a new storage instead"
             backup_plans:
               restrict_dependent_destroy:
                 has_many: are still using it
@@ -75,6 +77,11 @@ en:
       interrupted: The panel restarted while this backup was running, so it didn't finish.
 
   backup_destinations:
+    provider_labels:
+      local: "Local directory"
+      aliyun_oss: "Aliyun OSS"
+      s3: "S3-compatible"
+      private: "Private storage"
     providers:
       local: "Local (a directory on the panel host)"
       aliyun_oss: "Aliyun OSS"

@@ -25,7 +25,7 @@ class BackupDestination < ApplicationRecord
                                    inverse_of: :panel_backup_destination, dependent: :restrict_with_error
   has_many :panel_backups, dependent: :delete_all
 
-  after_initialize :read_oss_internal
+  after_find :read_oss_internal
   before_validation :normalize
 
   validates :name, presence: true, uniqueness: true
@@ -36,6 +36,7 @@ class BackupDestination < ApplicationRecord
   validates :directory, presence: true, if: :local?
   validate :endpoint_must_be_http, if: :object_storage?
   validate :directory_must_be_absolute, if: :local?
+  validate :provider_fixed_once_used, on: :update
 
   def self.default_directory = Rails.root.join("storage", "backups").to_s
 
@@ -68,7 +69,7 @@ class BackupDestination < ApplicationRecord
 
   private
     def read_oss_internal
-      self.oss_internal = endpoint.to_s.include?("-internal.") if has_attribute?(:provider) && aliyun_oss?
+      self.oss_internal = endpoint.to_s.include?("-internal.") if has_attribute?(:provider) && has_attribute?(:endpoint) && aliyun_oss?
     end
 
     def normalize
@@ -90,6 +91,7 @@ class BackupDestination < ApplicationRecord
         self.endpoint = "https://s3.oss-#{region}#{'-internal' if oss_internal}.aliyuncs.com"
         self.path_style = false
       else
+        self.path_style = true if provider == "private" && provider_changed? && provider_was == "aliyun_oss"
         self.region = region.to_s.strip.presence || "us-east-1"
         self.endpoint = endpoint.to_s.strip.chomp("/")
       end
@@ -100,6 +102,15 @@ class BackupDestination < ApplicationRecord
       errors.add(:endpoint, :invalid) unless uri.is_a?(URI::HTTP) && uri.host.present?
     rescue URI::InvalidURIError
       errors.add(:endpoint, :invalid)
+    end
+
+    # Earlier backups are recorded against this destination; under another provider they could
+    # neither be downloaded nor pruned (removing a file that isn't there would count as done).
+    def provider_fixed_once_used
+      return unless provider_changed?
+      return unless backup_plans.joins(:backup_runs).merge(BackupRun.where.not(object_key: nil)).exists? || panel_backups.where.not(object_key: nil).exists?
+
+      errors.add(:provider, :in_use)
     end
 
     def directory_must_be_absolute

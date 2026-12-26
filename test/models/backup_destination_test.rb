@@ -46,4 +46,23 @@ class BackupDestinationTest < ActiveSupport::TestCase
     assert_equal "s3", destination.provider
     assert_kind_of ObjectStorage, destination.storage
   end
+
+  test "the internal-endpoint box counts on create too" do
+    destination = BackupDestination.create!(name: "oss", provider: "aliyun_oss", region: "cn-beijing", bucket: "acme",
+                                            oss_internal: "1", access_key_id: "k", secret_access_key: "s")
+
+    assert_equal "https://s3.oss-cn-beijing-internal.aliyuncs.com", destination.endpoint
+  end
+
+  test "the provider can't change once backups are stored, and leaving OSS for private storage restores path style" do
+    destination = BackupDestination.create!(name: "oss", provider: "aliyun_oss", region: "cn-beijing", bucket: "acme",
+                                            access_key_id: "k", secret_access_key: "s")
+    destination.update!(provider: "private", endpoint: "http://minio:9000")
+    assert destination.path_style?
+
+    PanelBackup.create!(backup_destination: destination, state: "succeeded", object_key: "kamal-panel/a.gz", started_at: Time.current)
+    assert_not destination.update(provider: "local")
+    assert destination.errors.added?(:provider, :in_use)
+    assert destination.reload.update(prefix: "renamed"), "other fields stay editable"
+  end
 end

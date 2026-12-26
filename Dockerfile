@@ -68,6 +68,10 @@ FROM base
 # (config/puma.rb). Without it a plain `docker run` would serve pages that never update.
 ENV SOLID_QUEUE_IN_PUMA="1"
 
+# Backups stored on the panel host are downloaded through the panel itself (BackupDownload);
+# Thruster's default 30-second write timeout would cut a large dump off halfway.
+ENV HTTP_WRITE_TIMEOUT="3600"
+
 # The release this image was built from (the release workflow passes the tag, 1.2.3); "dev" for a
 # local build. PanelUpdates compares it with the newest release to say when an update is out.
 ARG PANEL_VERSION=dev

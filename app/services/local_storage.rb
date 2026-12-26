@@ -40,10 +40,10 @@ class LocalStorage
   private
     attr_reader :destination
 
-    def root = File.expand_path(destination.directory.to_s)
+    def root = File.absolute_path(destination.directory.to_s)
 
     def resolve(key)
-      path = File.expand_path(key.to_s, root)
+      path = File.absolute_path(key.to_s, root)
       raise ObjectStorage::Error, "#{key} is outside #{root}" unless path.start_with?("#{root.chomp('/')}/")
 
       path

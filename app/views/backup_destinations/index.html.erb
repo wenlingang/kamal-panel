@@ -26,7 +26,10 @@
         <tbody>
           <% @destinations.each do |destination| %>
             <tr>
-              <td><%= destination.name %></td>
+              <td>
+                <%= destination.name %>
+                <p class="hint"><%= t("backup_destinations.provider_labels.#{destination.provider}") %></p>
+              </td>
               <td class="mono"><%= destination.location %></td>
               <td><%= joined_list(destination.backup_plans.map { |plan| "#{plan.managed_app.name} · #{plan.accessory}" } +
                                   (@panel_setting.panel_backup_destination_id == destination.id ? [ t("panel_backups.section.used_by") ] : []),
