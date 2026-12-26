@@ -10,6 +10,8 @@ class PanelBackup < ApplicationRecord
 
   validates :state, inclusion: { in: STATES }
 
+  # Running and not yet given up on (PanelBackupJob marks the stale ones failed).
+  scope :in_progress, -> { where(state: "running").where(started_at: STALE_AFTER.ago..) }
   scope :recent_first, -> { order(started_at: :desc, id: :desc) }
   scope :downloadable, -> { where(state: "succeeded", pruned_at: nil).where.not(object_key: nil) }
 

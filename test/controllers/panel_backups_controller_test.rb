@@ -50,6 +50,10 @@ class PanelBackupsControllerTest < ActionDispatch::IntegrationTest
     PanelBackup.create!(backup_destination: @destination, state: "running", started_at: Time.current)
     assert_no_enqueued_jobs(only: PanelBackupJob) { post panel_backups_path }
     assert_equal I18n.t("panel_backups.create.already_running"), flash[:alert]
+
+    # One cut off by a restart doesn't block: the job marks it failed and starts a new copy.
+    PanelBackup.update_all(started_at: 2.hours.ago)
+    assert_enqueued_jobs(1, only: PanelBackupJob) { post panel_backups_path }
   end
 
   test "download redirects to a short-lived signed link, audited" do
