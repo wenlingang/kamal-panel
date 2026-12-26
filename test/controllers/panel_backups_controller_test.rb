@@ -83,4 +83,25 @@ class PanelBackupsControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to root_path
     assert InstanceSetting.current.reload.panel_backup_enabled?
   end
+
+  test "a backup on the panel host's disk is sent by the panel itself" do
+    sign_in("admin")
+    dir = Dir.mktmpdir("panel-download")
+    local = BackupDestination.create!(name: "disk", provider: "local", directory: dir)
+    local.storage.put("kamal-panel/x.sqlite3.gz", StringIO.new("gz"), size: 2)
+    backup = PanelBackup.create!(backup_destination: local, state: "succeeded", object_key: "kamal-panel/x.sqlite3.gz",
+                                 started_at: 1.hour.ago, finished_at: 1.hour.ago)
+
+    get download_panel_backup_path(backup)
+    assert_response :success
+    assert_equal "gz", response.body
+    assert_match(/attachment; filename="x\.sqlite3\.gz"/, response.headers["Content-Disposition"])
+
+    File.delete(File.join(dir, "kamal-panel/x.sqlite3.gz"))
+    get download_panel_backup_path(backup)
+    assert_redirected_to backup_destinations_path
+    assert_equal I18n.t("flash.backup_run.gone"), flash[:alert]
+  ensure
+    FileUtils.rm_rf(dir) if dir
+  end
 end

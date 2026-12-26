@@ -1,6 +1,7 @@
 <%# locals: destination. The secret key field is always empty: it's write-only, and leaving it empty on
-    edit keeps the current one. %>
-<%= form_with model: destination do |form| %>
+    edit keeps the current one. Sections carry data-providers; backup-destination-form shows (and
+    enables) only the ones for the chosen provider. %>
+<%= form_with model: destination, data: { controller: "backup-destination-form" } do |form| %>
   <% if destination.errors.any? %>
     <ul class="errors">
       <% destination.errors.full_messages.each do |message| %>
@@ -10,22 +11,52 @@
   <% end %>
 
   <div>
+    <%= form.label :provider, t("backup_destinations.form.provider") %>
+    <%= form.select :provider, BackupDestination::PROVIDERS.map { |p| [ t("backup_destinations.providers.#{p}"), p ] }, {},
+                    data: { backup_destination_form_target: "provider", action: "change->backup-destination-form#toggle" } %>
+    <p class="hint"><%= t("backup_destinations.form.provider_hint") %></p>
+  </div>
+
+  <div>
     <%= form.label :name, t("backup_destinations.form.name") %>
     <%= form.text_field :name, autocomplete: "off" %>
   </div>
 
-  <div>
-    <%= form.label :endpoint, t("backup_destinations.form.endpoint") %>
-    <%= form.url_field :endpoint, autocomplete: "off", placeholder: "https://s3.us-east-1.amazonaws.com" %>
+  <div data-backup-destination-form-target="section" data-providers="local">
+    <%= form.label :directory, t("backup_destinations.form.directory") %>
+    <%= form.text_field :directory, autocomplete: "off", value: destination.directory.presence || BackupDestination.default_directory %>
+    <p class="hint"><%= t("backup_destinations.form.directory_hint", path: BackupDestination.default_directory) %></p>
+  </div>
+
+  <div data-backup-destination-form-target="section" data-providers="aliyun_oss">
+    <%= form.label :region, t("backup_destinations.form.oss_region"), for: "backup_destination_oss_region" %>
+    <%= form.select :region, BackupDestination::OSS_REGIONS.map { |r| [ "#{t("backup_destinations.oss_regions.#{r}", default: r)} · #{r}", r ] },
+                    { selected: destination.aliyun_oss? ? destination.region : "cn-hangzhou" }, id: "backup_destination_oss_region" %>
+    <label class="check-row">
+      <%= form.check_box :oss_internal %>
+      <span><%= t("backup_destinations.form.oss_internal") %></span>
+    </label>
+    <p class="hint"><%= t("backup_destinations.form.oss_internal_hint") %></p>
+  </div>
+
+  <div data-backup-destination-form-target="section" data-providers="s3">
+    <%= form.label :endpoint, t("backup_destinations.form.endpoint"), for: "backup_destination_s3_endpoint" %>
+    <%= form.url_field :endpoint, autocomplete: "off", placeholder: "https://cos.ap-guangzhou.myqcloud.com", id: "backup_destination_s3_endpoint" %>
     <p class="hint"><%= t("backup_destinations.form.endpoint_hint") %></p>
   </div>
 
-  <div class="form-row">
+  <div data-backup-destination-form-target="section" data-providers="private">
+    <%= form.label :endpoint, t("backup_destinations.form.endpoint"), for: "backup_destination_private_endpoint" %>
+    <%= form.url_field :endpoint, autocomplete: "off", placeholder: "http://minio.internal:9000", id: "backup_destination_private_endpoint" %>
+    <p class="hint"><%= t("backup_destinations.form.private_endpoint_hint") %></p>
+  </div>
+
+  <div class="form-row" data-backup-destination-form-target="section" data-providers="aliyun_oss s3 private">
     <div>
       <%= form.label :bucket, t("backup_destinations.form.bucket") %>
       <%= form.text_field :bucket, autocomplete: "off" %>
     </div>
-    <div>
+    <div data-backup-destination-form-target="section" data-providers="s3 private">
       <%= form.label :region, t("backup_destinations.form.region") %>
       <%= form.text_field :region, autocomplete: "off", placeholder: "us-east-1" %>
       <p class="hint"><%= t("backup_destinations.form.region_hint") %></p>
@@ -38,7 +69,7 @@
     <p class="hint"><%= t("backup_destinations.form.prefix_hint") %></p>
   </div>
 
-  <div>
+  <div data-backup-destination-form-target="section" data-providers="s3 private">
     <label class="check-row">
       <%= form.check_box :path_style %>
       <span><%= t("backup_destinations.form.path_style") %></span>
@@ -46,18 +77,20 @@
     <p class="hint"><%= t("backup_destinations.form.path_style_hint") %></p>
   </div>
 
-  <div>
-    <%= form.label :access_key_id, t("backup_destinations.form.access_key_id") %>
-    <%= form.text_field :access_key_id, autocomplete: "off" %>
-  </div>
+  <div data-backup-destination-form-target="section" data-providers="aliyun_oss s3 private">
+    <div>
+      <%= form.label :access_key_id, t("backup_destinations.form.access_key_id") %>
+      <%= form.text_field :access_key_id, autocomplete: "off" %>
+    </div>
 
-  <div>
-    <%= form.label :secret_access_key, t("backup_destinations.form.secret_access_key") %>
-    <%= form.password_field :secret_access_key, value: "", autocomplete: "off" %>
-    <p class="hint">
-      <%= t("backup_destinations.form.secret_hint") %>
-      <% if destination.persisted? %><%= t("backup_destinations.form.secret_keep") %><% end %>
-    </p>
+    <div>
+      <%= form.label :secret_access_key, t("backup_destinations.form.secret_access_key") %>
+      <%= form.password_field :secret_access_key, value: "", autocomplete: "off" %>
+      <p class="hint">
+        <%= t("backup_destinations.form.secret_hint") %>
+        <% if destination.persisted? %><%= t("backup_destinations.form.secret_keep") %><% end %>
+      </p>
+    </div>
   </div>
 
   <div class="form-actions">

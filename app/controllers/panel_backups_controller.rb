@@ -4,7 +4,7 @@
 class PanelBackupsController < ApplicationController
   authorize :manage, on: BackupDestination, only: %i[ create download ]
 
-  DOWNLOAD_LINK_TTL = 5.minutes
+  include BackupDownload
 
   def create
     return redirect_to(backup_destinations_path, alert: t(".not_enabled")) unless InstanceSetting.current.panel_backup_enabled?
@@ -21,7 +21,8 @@ class PanelBackupsController < ApplicationController
     return redirect_to(backup_destinations_path, alert: t("flash.backup_run.gone")) unless backup.downloadable?
 
     AuditLog.record_access!(user: Current.user, action_name: "panel_backup.download", detail: backup.object_key)
-    redirect_to backup.backup_destination.storage.presigned_url(backup.object_key, expires_in: DOWNLOAD_LINK_TTL.to_i),
-                allow_other_host: true
+    return if send_backup(backup.backup_destination, backup.object_key)
+
+    redirect_to backup_destinations_path, alert: t("flash.backup_run.gone")
   end
 end

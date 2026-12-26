@@ -1,18 +1,6 @@
 {
   "ignored_warnings": [
     {
-      "warning_type": "Redirect",
-      "fingerprint": "f44de337ee04d4056008ea761fb5d251cfd6894f533fb4ad8d85abc95807af9a",
-      "file": "app/controllers/backup_runs_controller.rb",
-      "note": "The target is the admin-configured backup storage endpoint plus a server-signed object key, not request input: the download link must leave the panel for the bucket."
-    },
-    {
-      "warning_type": "Redirect",
-      "fingerprint": "bb867fd052bea87313d9b8bec35ef03ea3b0b6ee1db7f4efed21c183d898802b",
-      "file": "app/controllers/panel_backups_controller.rb",
-      "note": "Same as backup_runs_controller.rb: the target is the admin-configured backup storage endpoint plus a server-written object key, not request input; the download link must leave the panel for the bucket."
-    },
-    {
       "warning_type": "SSL Verification Bypass",
       "fingerprint": "76ac525fd734ff5f6af51a0e45fca07350be5d70377fdcc783b725cc06bea398",
       "file": "app/services/certificate_probe.rb",

@@ -34,6 +34,33 @@ class BackupsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "backup_destination.create", AuditLog.last.action_name
   end
 
+  test "admin adds a local directory and an Aliyun OSS bucket from the same form" do
+    sign_in("admin")
+    dir = Dir.mktmpdir("backup-form")
+
+    get new_backup_destination_path
+    assert_response :success
+    assert_select "select[name='backup_destination[provider]'] option", count: BackupDestination::PROVIDERS.size
+
+    post backup_destinations_path, params: { backup_destination: { provider: "local", name: "disk", directory: dir } }
+    assert_redirected_to backup_destinations_path
+    assert_match I18n.t("flash.backup_destination.check_ok", name: "disk"), flash[:notice]
+
+    stub_http(%r{\APUT https://acme\.s3\.oss-cn-hangzhou\.aliyuncs\.com/\.kamal-panel-check\z} => [ 200, "" ],
+              %r{\ADELETE https://acme\.s3\.oss-cn-hangzhou\.aliyuncs\.com/\.kamal-panel-check\z} => [ 204, "" ]) do
+      post backup_destinations_path, params: { backup_destination: {
+        provider: "aliyun_oss", name: "oss", region: "cn-hangzhou", bucket: "acme", access_key_id: "key", secret_access_key: "secret" } }
+    end
+    assert_match I18n.t("flash.backup_destination.check_ok", name: "oss"), flash[:notice]
+
+    get backup_destinations_path
+    assert_select "td.mono", text: dir
+    get edit_backup_destination_path(BackupDestination.find_by!(name: "oss"))
+    assert_select "select[name='backup_destination[provider]'] option[selected][value=aliyun_oss]"
+  ensure
+    FileUtils.rm_rf(dir) if dir
+  end
+
   test "storage settings are admin only" do
     sign_in("developer")
     get backup_destinations_path

@@ -12,6 +12,8 @@ en:
   activerecord:
     attributes:
       backup_destination:
+        provider: "Storage type"
+        directory: "Directory"
         name: Name
         endpoint: Endpoint
         region: Region
@@ -73,11 +75,44 @@ en:
       interrupted: The panel restarted while this backup was running, so it didn't finish.
 
   backup_destinations:
+    providers:
+      local: "Local (a directory on the panel host)"
+      aliyun_oss: "Aliyun OSS"
+      s3: "Other S3-compatible storage (AWS S3, Tencent COS, Huawei OBS, Cloudflare R2...)"
+      private: "Private storage (MinIO, Ceph and other self-hosted S3-compatible services)"
+    oss_regions:
+      cn-hangzhou: "China (Hangzhou)"
+      cn-shanghai: "China (Shanghai)"
+      cn-nanjing: "China (Nanjing)"
+      cn-fuzhou: "China (Fuzhou)"
+      cn-wuhan-lr: "China (Wuhan)"
+      cn-qingdao: "China (Qingdao)"
+      cn-beijing: "China (Beijing)"
+      cn-zhangjiakou: "China (Zhangjiakou)"
+      cn-huhehaote: "China (Hohhot)"
+      cn-wulanchabu: "China (Ulanqab)"
+      cn-shenzhen: "China (Shenzhen)"
+      cn-heyuan: "China (Heyuan)"
+      cn-guangzhou: "China (Guangzhou)"
+      cn-chengdu: "China (Chengdu)"
+      cn-hongkong: "China (Hong Kong)"
+      ap-southeast-1: "Singapore"
+      ap-southeast-3: "Malaysia (Kuala Lumpur)"
+      ap-southeast-5: "Indonesia (Jakarta)"
+      ap-southeast-6: "Philippines (Manila)"
+      ap-southeast-7: "Thailand (Bangkok)"
+      ap-northeast-1: "Japan (Tokyo)"
+      ap-northeast-2: "South Korea (Seoul)"
+      us-west-1: "US (Silicon Valley)"
+      us-east-1: "US (Virginia)"
+      eu-central-1: "Germany (Frankfurt)"
+      eu-west-1: "UK (London)"
+      me-east-1: "UAE (Dubai)"
     index:
       title: Backup storage
-      subtitle: S3-compatible buckets for accessory database backups (AWS S3, Cloudflare R2, MinIO, Aliyun OSS, Backblaze B2...).
+      subtitle: "Where accessory database backups and the panel's own backups go: a directory on the panel host, Aliyun OSS, other S3-compatible storage, or private storage such as MinIO."
       add: Add storage
-      empty: No backup storage yet. Add a bucket, then set up backups on an app's Backups tab.
+      empty: No backup storage yet. Add one, then set up backups on an app's Backups tab.
       name: Name
       location: Where
       used_by: Used by
@@ -88,21 +123,29 @@ en:
       never: Not checked yet
       check: Check
       delete: Delete
-      delete_confirm: Delete the backup storage %{name}? Dumps already in the bucket stay there.
+      delete_confirm: Delete the backup storage %{name}? Dumps already stored there stay.
     new:
       title: Add backup storage
-      subtitle: The panel uploads dumps here and removes the ones past each plan's limit, so the key needs to put, get and delete objects under the prefix.
+      subtitle: The panel stores dumps here and removes the ones past each plan's limit; for object storage the key needs to put, get and delete objects under the prefix.
     form:
+      provider: "Storage type"
+      provider_hint: "Local backups sit on the same host as the panel and are lost with it; add an off-site storage too."
+      directory: "Directory"
+      directory_hint: "An absolute path inside the panel container, %{path} by default (in the panel's volume). For another disk or a NAS, mount it into the container first (docker run -v /mnt/backup:/backups) and enter /backups."
+      oss_region: "Region"
+      oss_internal: "Use the internal endpoint"
+      oss_internal_hint: "Tick when the panel runs on an Aliyun ECS instance in the same region: traffic stays internal and free. Bucket names can't contain underscores."
+      private_endpoint_hint: "The S3 API address of your own storage; internal addresses and http are fine, for example http://minio.internal:9000."
       name: Name
       endpoint: Endpoint
-      endpoint_hint: "The storage's S3 API address, for example https://s3.eu-west-1.amazonaws.com, https://<account>.r2.cloudflarestorage.com or https://oss-cn-hangzhou.aliyuncs.com."
+      endpoint_hint: "The storage's S3 API address, for example https://s3.eu-west-1.amazonaws.com, https://cos.ap-guangzhou.myqcloud.com, https://obs.cn-north-4.myhuaweicloud.com or https://<account>.r2.cloudflarestorage.com."
       bucket: Bucket
       region: Region
       region_hint: "us-east-1 when the storage doesn't use regions; auto for Cloudflare R2."
       prefix: Prefix
-      prefix_hint: Optional folder inside the bucket. Dumps go to prefix/app/accessory/.
+      prefix_hint: Optional folder inside the bucket or directory. Dumps go to prefix/app/accessory/.
       path_style: Path-style addresses (endpoint/bucket/key)
-      path_style_hint: Leave on for MinIO, R2 and most self-hosted storage. Turn off for virtual-hosted style (bucket.endpoint/key), which AWS prefers and Aliyun OSS requires.
+      path_style_hint: Leave on for MinIO, R2 and most self-hosted storage. Turn off for virtual-hosted style (bucket.endpoint/key), which AWS prefers and Tencent COS and Huawei OBS require.
       access_key_id: Access key ID
       secret_access_key: Secret access key
       secret_hint: Stored encrypted and never shown again.

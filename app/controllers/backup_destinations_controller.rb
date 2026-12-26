@@ -1,4 +1,5 @@
-# Settings → backup storage: the S3-compatible buckets accessory backups go to. Same shape as
+# Settings → backup storage: where accessory and panel backups go (a directory on the panel host,
+# Aliyun OSS, another S3-compatible service, or self-hosted storage). Same shape as
 # notification channels: admin only, the secret key is write-only, every change is audited.
 class BackupDestinationsController < ApplicationController
   authorize :manage, on: BackupDestination, only: %i[ index new create edit update destroy check ]
@@ -33,7 +34,7 @@ class BackupDestinationsController < ApplicationController
   def update
     attributes = destination_params
     attributes = attributes.except(:secret_access_key) if attributes[:secret_access_key].blank?
-    rotated = attributes.key?(:secret_access_key) || attributes[:access_key_id].to_s.strip != @destination.access_key_id
+    rotated = attributes.key?(:secret_access_key) || attributes[:access_key_id].to_s.strip != @destination.access_key_id.to_s
 
     if @destination.update(attributes)
       AuditLog.record_access!(user: Current.user,
@@ -63,8 +64,8 @@ class BackupDestinationsController < ApplicationController
     def set_destination = @destination = BackupDestination.find(params[:id])
 
     def destination_params
-      params.expect(backup_destination: [ :name, :endpoint, :region, :bucket, :prefix, :path_style,
-                                          :access_key_id, :secret_access_key ])
+      params.expect(backup_destination: [ :name, :provider, :directory, :endpoint, :region, :oss_internal, :bucket,
+                                          :prefix, :path_style, :access_key_id, :secret_access_key ])
     end
 
     # Saving checks right away: a typo in the bucket should show up now, not at 3 a.m.

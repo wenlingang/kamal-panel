@@ -92,4 +92,20 @@ class PanelBackupRunnerTest < ActiveSupport::TestCase
     assert_not @destination.destroy
     assert BackupDestination.exists?(@destination.id)
   end
+
+  test "a local destination keeps the copies on the panel host" do
+    target = File.join(@dir, "backups")
+    local = BackupDestination.create!(name: "disk", provider: "local", directory: target)
+    @setting.update!(panel_backup_destination: local, panel_backup_keep: 1)
+
+    first = PanelBackupRunner.call(@setting, database: @database, now: 1.minute.ago)
+    second = PanelBackupRunner.call(@setting, database: @database)
+
+    assert_predicate second, :succeeded?, second.error
+    path = local.storage.path_for(second.object_key)
+    assert path.start_with?("#{target}/kamal-panel/")
+    Zlib::GzipReader.open(path) { |gzip| assert gzip.read.start_with?("SQLite format 3") }
+    assert first.reload.pruned_at, "keep 1 removes the older copy"
+    assert_not File.exist?(File.join(target, first.object_key))
+  end
 end

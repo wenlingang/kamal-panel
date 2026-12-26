@@ -8,7 +8,7 @@ en:
       destination_hint: Pick "Don't back up" to turn it off. Copies go under prefix/kamal-panel/.
       "off": Don't back up
       keep: Copies to keep
-      keep_hint: Older copies are deleted from the bucket (1–90).
+      keep_hint: Older copies are deleted from the storage (1–90).
       save: Save
       run_now: Back up now
       used_by: Panel backup
@@ -29,7 +29,7 @@ en:
   panel_backup_settings:
     update:
       enabled: Panel backups are on; they run every day at 2:47 a.m.
-      disabled: Panel backups are off. Copies already in the bucket are kept.
+      disabled: Panel backups are off. Copies already stored are kept.
 
   activerecord:
     attributes:

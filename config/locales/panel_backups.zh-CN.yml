@@ -8,7 +8,7 @@ zh-CN:
       destination_hint: 选「不备份」即关闭。备份放在 前缀/kamal-panel/ 下。
       "off": 不备份
       keep: 保留份数
-      keep_hint: 超出的旧备份会从存储桶里删除（1–90）。
+      keep_hint: 超出的旧备份会从存储里删除（1–90）。
       save: 保存
       run_now: 立即备份
       used_by: 面板自身备份
@@ -29,7 +29,7 @@ zh-CN:
   panel_backup_settings:
     update:
       enabled: 已开启面板自身备份，每天凌晨 2:47 执行。
-      disabled: 已关闭面板自身备份。存储桶里已有的备份会保留。
+      disabled: 已关闭面板自身备份。存储里已有的备份会保留。
 
   activerecord:
     attributes:

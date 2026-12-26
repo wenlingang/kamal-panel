@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_26_060000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_26_070000) do
   create_table "alert_events", force: :cascade do |t|
     t.integer "alert_rule_id", null: false
     t.datetime "created_at", null: false
@@ -120,17 +120,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_060000) do
   end
 
   create_table "backup_destinations", force: :cascade do |t|
-    t.string "access_key_id", null: false
-    t.string "bucket", null: false
+    t.string "access_key_id"
+    t.string "bucket"
     t.datetime "created_at", null: false
-    t.string "endpoint", null: false
+    t.string "directory"
+    t.string "endpoint"
     t.text "last_check_error"
     t.datetime "last_checked_at"
     t.string "name", null: false
     t.boolean "path_style", default: true, null: false
     t.string "prefix"
+    t.string "provider", default: "s3", null: false
     t.string "region", default: "us-east-1", null: false
-    t.text "secret_access_key", null: false
+    t.text "secret_access_key"
     t.datetime "updated_at", null: false
     t.index ["name"], name: "index_backup_destinations_on_name", unique: true
   end
