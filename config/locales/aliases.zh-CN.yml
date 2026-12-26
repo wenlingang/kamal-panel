@@ -4,7 +4,7 @@ zh-CN:
       run_alias: 运行一次性命令
   aliases:
     flash:
-      version_unknown: 还不知道线上在跑哪个版本，一次性命令要在线上版本的镜像里跑，等面板采集到运行状态后再试。
+      version_unknown: 还不知道线上在跑哪个版本（或运行状态已过期），一次性命令要在线上版本的镜像里跑，等面板采集到最新运行状态后再试。
     panel:
       title: 一次性命令
       explain: '来自 deploy.yml 的 aliases，由管理员定义；在线上正在运行的版本里执行，输出和结果都记入审计。只支持不需要终端的 app exec 和 accessory exec。'

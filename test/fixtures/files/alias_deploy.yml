@@ -36,3 +36,9 @@ aliases:
   ship: deploy -d staging
   rem: app exec "ls"
   ghost: accessory exec nope "ls"
+  dashdash: app exec -- bin/rails db:migrate
+  eqi: app exec -i=true --reuse bash
+  numi: app exec -i1 bash
+  longcfg: app exec --config_file=x.yml ls
+  rolep: app exec -p -r web "uname -a"
+  accreuse: accessory exec --reuse db "psql"

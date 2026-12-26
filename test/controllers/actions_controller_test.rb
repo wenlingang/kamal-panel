@@ -197,9 +197,11 @@ class ActionsControllerTest < ActionDispatch::IntegrationTest
   end
 
   def observe_alias_app(app, version)
-    Observation.create!(managed_app: app, host: "10.0.0.1", role: "web",
-                        container_name: "blog-web-production-#{version}", version:,
-                        docker_status: "running", reachable: true, observed_at: Time.current)
+    %w[ 10.0.0.1 10.0.0.2 ].each do |host|
+      Observation.create!(managed_app: app, host:, role: "web",
+                          container_name: "blog-web-production-#{version}", version:,
+                          docker_status: "running", reachable: true, observed_at: Time.current)
+    end
   end
 
   # Members get the one-off commands an admin wrote; the version is the running one, whatever was sent.
@@ -236,6 +238,19 @@ class ActionsControllerTest < ActionDispatch::IntegrationTest
     app = alias_app
     sign_in("admin")
 
+    assert_no_difference("AuditLog.count") do
+      post managed_app_actions_path(app), params: { name: "run_alias", target: "migrate" }
+    end
+    assert_equal I18n.t("aliases.flash.version_unknown"), flash[:alert]
+  end
+
+  test "an alias can't run on stale observations of the running version" do
+    app = alias_app
+    observe_alias_app(app, "v7")
+    Observation.where(managed_app: app).update_all(observed_at: 2.days.ago)
+    sign_in("admin")
+
+    assert ManagedAppStatus.new(app).stale?
     assert_no_difference("AuditLog.count") do
       post managed_app_actions_path(app), params: { name: "run_alias", target: "migrate" }
     end

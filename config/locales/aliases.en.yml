@@ -4,7 +4,7 @@ en:
       run_alias: Run one-off command
   aliases:
     flash:
-      version_unknown: The panel doesn't know which version is running yet. One-off commands run in the running version's image; try again once the panel has read the app's status.
+      version_unknown: The panel doesn't know which version is running (or its status is stale). One-off commands run in the running version's image; try again once the panel has read the app's status.
     panel:
       title: One-off commands
       explain: 'The aliases in deploy.yml, defined by an admin. They run in the version that is live now, and their output and result are audited. Only app exec and accessory exec that need no terminal are supported.'

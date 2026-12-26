@@ -71,8 +71,13 @@ class Kamal::ParsedConfig
   end
 
   # Options an alias may not carry: -i needs a terminal the panel doesn't have, and -c/-d would make
-  # Kamal read a different config than the one the panel shows and checks.
-  ALIAS_FORBIDDEN_OPTIONS = /\A(?:-[a-zA-Z]*[icd][a-zA-Z]*|--(?:interactive|config-file|destination)(?:=.*)?)\z/
+  # Kamal read a different config than the one the panel shows and checks. Short options are checked
+  # by every letter Thor could read as a flag (-pi, -i=true, -i1 all mean -i); long ones after
+  # Thor's own normalisation (--config_file is --config-file, --interactive=true is --interactive).
+  ALIAS_FORBIDDEN_SHORT = /[icd]/i
+  ALIAS_FORBIDDEN_LONG = %w[ --interactive --config-file --destination ].freeze
+  # Options whose value is the next word, for finding the accessory name after `accessory exec`.
+  ALIAS_VALUED_OPTIONS = %w[ -e --env -h --hosts -r --roles ].freeze
 
   def alias_entry(name)
     aliases.detect { |entry| entry[:name] == name.to_s }
@@ -88,8 +93,10 @@ class Kamal::ParsedConfig
 
     words = alias_words(entry)
     return :not_exec unless words && %w[ app accessory ].include?(words[0]) && words[1] == "exec"
-    return :unknown_accessory if words[0] == "accessory" && !accessory_names.include?(words[2])
-    return :interactive_or_retarget if words.any? { |word| word.match?(ALIAS_FORBIDDEN_OPTIONS) }
+    # After "--" Thor stops reading options, so the --version/--config-file/--destination the panel
+    # appends would land in the container's command instead and Kamal would read the default config.
+    return :interactive_or_retarget if words.include?("--") || words.any? { |word| forbidden_alias_option?(word) }
+    return :unknown_accessory if words[0] == "accessory" && !accessory_names.include?(alias_accessory(words))
 
     nil
   end
@@ -104,8 +111,8 @@ class Kamal::ParsedConfig
   def alias_hosts(name)
     words = alias_words(alias_entry(name)) || []
     if words[0] == "accessory"
-      Array(accessory(words[2])&.dig(:hosts))
-    elsif words.any? { |word| word == "--primary" || word.match?(/\A-[a-zA-Z]*p[a-zA-Z]*\z/) }
+      Array(accessory(alias_accessory(words))&.dig(:hosts))
+    elsif primary_only?(words)
       [ primary_host ].compact
     else
       app_hosts
@@ -113,6 +120,38 @@ class Kamal::ParsedConfig
   end
 
   private
+    def forbidden_alias_option?(word)
+      if word.start_with?("--")
+        ALIAS_FORBIDDEN_LONG.include?(word.split("=", 2).first.tr("_", "-"))
+      elsif word.start_with?("-")
+        word[1..].to_s[/\A[a-zA-Z]+/].to_s.match?(ALIAS_FORBIDDEN_SHORT)
+      else
+        false
+      end
+    end
+
+    # -p alone means the global primary host; with -r/-h Kamal picks the primary among those
+    # instead, so fall back to every app host (overstating, never understating).
+    def primary_only?(words)
+      short = words.select { |word| word.match?(/\A-(?!-)/) }.map { |word| word[1..].to_s[/\A[a-zA-Z]+/].to_s }
+      primary = words.include?("--primary") || short.any? { |letters| letters.include?("p") }
+      narrowed = words.any? { |word| word.split("=", 2).first.match?(/\A--(?:roles|hosts)\z/) } ||
+                 short.any? { |letters| letters.match?(/[rh]/) }
+      primary && !narrowed
+    end
+
+    # The first plain word after `accessory exec`, skipping options and the values of those that
+    # take one (`accessory exec --reuse db "psql"` names db).
+    def alias_accessory(words)
+      rest = words.drop(2)
+      while (word = rest.shift)
+        next rest.shift if ALIAS_VALUED_OPTIONS.include?(word)
+        next if word.start_with?("-")
+
+        return word
+      end
+    end
+
     def alias_words(entry)
       Shellwords.split(entry[:command].to_s) if entry
     rescue ArgumentError

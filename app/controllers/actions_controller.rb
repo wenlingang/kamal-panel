@@ -19,7 +19,8 @@ class ActionsController < ApplicationController
       return redirect_to actions_tab(app), alert: t("flash.start_version_unknown") unless version
     elsif action_class == Actions::RunAlias
       # The image a one-off command runs in is the one running now, picked here, never by the caller.
-      version = RollbackCandidates.new(app).running_version
+      # Stale observations could name a version someone has since replaced outside the panel.
+      version = RollbackCandidates.new(app).running_version unless ManagedAppStatus.new(app).stale?
       return redirect_to actions_tab(app), alert: t("aliases.flash.version_unknown") unless version
     else
       version = params[:version].presence
