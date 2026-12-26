@@ -40,7 +40,7 @@ zh-CN:
       added: 已添加 %{name}。
       updated: 已更新 %{name}。
       deleted: 已删除 %{name}。
-      in_use: "%{name} 还在被备份计划使用，先把它们改到别处或删除。"
+      in_use: "%{name} 还在被备份计划或面板自身备份使用，先把它们改到别处或删除。"
       check_ok: "%{name} 可用：面板成功写入并删除了一个测试文件。"
       check_failed: "%{name} 暂不可用：%{reason}"
     backup_plan:

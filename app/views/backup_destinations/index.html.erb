@@ -28,7 +28,9 @@
             <tr>
               <td><%= destination.name %></td>
               <td class="mono"><%= destination.location %></td>
-              <td><%= joined_list(destination.backup_plans.map { |plan| "#{plan.managed_app.name} · #{plan.accessory}" }, empty: placeholder(t(".unused"))) %></td>
+              <td><%= joined_list(destination.backup_plans.map { |plan| "#{plan.managed_app.name} · #{plan.accessory}" } +
+                                  (@panel_setting.panel_backup_destination_id == destination.id ? [ t("panel_backups.section.used_by") ] : []),
+                                  empty: placeholder(t(".unused"))) %></td>
               <td>
                 <% if destination.last_check_error %>
                   <strong class="result-failure"><%= t(".check_failed_at", time: timestamp(destination.last_checked_at)) %></strong>
@@ -54,3 +56,5 @@
     <% end %>
   </div>
 </section>
+
+<%= render "panel_backups/section", setting: @panel_setting, backups: @panel_backups, destinations: @destinations %>

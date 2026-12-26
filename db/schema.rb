@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_26_050000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_26_060000) do
   create_table "alert_events", force: :cascade do |t|
     t.integer "alert_rule_id", null: false
     t.datetime "created_at", null: false
@@ -325,7 +325,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_050000) do
     t.datetime "created_at", null: false
     t.text "license_text"
     t.boolean "mcp_enabled", default: false, null: false
+    t.integer "panel_backup_destination_id"
+    t.integer "panel_backup_keep", default: 7, null: false
     t.datetime "updated_at", null: false
+    t.index ["panel_backup_destination_id"], name: "index_instance_settings_on_panel_backup_destination_id"
   end
 
   create_table "managed_apps", force: :cascade do |t|
@@ -407,6 +410,23 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_050000) do
     t.index ["managed_app_id", "host", "observed_at"], name: "index_observations_on_managed_app_id_and_host_and_observed_at"
     t.index ["managed_app_id", "observed_at"], name: "index_observations_on_managed_app_id_and_observed_at"
     t.index ["managed_app_id"], name: "index_observations_on_managed_app_id"
+  end
+
+  create_table "panel_backups", force: :cascade do |t|
+    t.integer "backup_destination_id", null: false
+    t.datetime "created_at", null: false
+    t.text "error"
+    t.datetime "finished_at"
+    t.string "object_key"
+    t.datetime "pruned_at"
+    t.integer "size_bytes"
+    t.datetime "started_at", null: false
+    t.string "state", null: false
+    t.datetime "updated_at", null: false
+    t.integer "user_id"
+    t.index ["backup_destination_id"], name: "index_panel_backups_on_backup_destination_id"
+    t.index ["started_at"], name: "index_panel_backups_on_started_at"
+    t.index ["user_id"], name: "index_panel_backups_on_user_id"
   end
 
   create_table "proxy_targets", force: :cascade do |t|
@@ -512,12 +532,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_050000) do
   add_foreign_key "deploy_freezes", "users"
   add_foreign_key "dismissed_issues", "users"
   add_foreign_key "host_metrics", "managed_apps"
+  add_foreign_key "instance_settings", "backup_destinations", column: "panel_backup_destination_id"
   add_foreign_key "managed_apps", "credentials", column: "ssh_credential_id"
   add_foreign_key "managed_apps", "git_connections"
   add_foreign_key "managed_apps", "registry_credentials"
   add_foreign_key "managed_apps", "users", column: "auto_deploy_by_id", on_delete: :nullify
   add_foreign_key "managed_apps", "users", column: "deploys_paused_by_id"
   add_foreign_key "observations", "managed_apps"
+  add_foreign_key "panel_backups", "backup_destinations"
+  add_foreign_key "panel_backups", "users"
   add_foreign_key "proxy_targets", "managed_apps"
   add_foreign_key "sessions", "users"
   add_foreign_key "status_samples", "managed_apps"

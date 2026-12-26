@@ -33,6 +33,7 @@ class AuditLog < ApplicationRecord
     deploy_approval.mcp_request deploy_approval.auto_request auto_deploy.deploy
     mcp.enable mcp.disable api_token.create api_token.revoke
     host_key.reset
+    panel_backup.configure panel_backup.run panel_backup.download
   ].freeze
 
   # Deploy action names are defined by the closed action set itself and are not re-copied here.

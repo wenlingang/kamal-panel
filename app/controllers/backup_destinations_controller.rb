@@ -7,6 +7,8 @@ class BackupDestinationsController < ApplicationController
 
   def index
     @destinations = BackupDestination.includes(backup_plans: :managed_app).order(:name)
+    @panel_setting = InstanceSetting.current
+    @panel_backups = PanelBackup.includes(:user, :backup_destination).recent_first.limit(10).to_a
   end
 
   def new

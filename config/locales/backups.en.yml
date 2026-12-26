@@ -40,7 +40,7 @@ en:
       added: Added %{name}.
       updated: Updated %{name}.
       deleted: Deleted %{name}.
-      in_use: "%{name} is still used by backup plans. Move or remove them first."
+      in_use: "%{name} is still used by backup plans or the panel backup. Move or remove them first."
       check_ok: "%{name} works: the panel wrote and removed a test file."
       check_failed: "%{name} doesn't work yet: %{reason}"
     backup_plan:

@@ -4,6 +4,11 @@ class BackupDestination < ApplicationRecord
   encrypts :secret_access_key
 
   has_many :backup_plans, dependent: :restrict_with_error
+  # Picked for the panel's own backups (InstanceSetting#panel_backup_destination): pick another first.
+  has_many :panel_backup_settings, class_name: "InstanceSetting", foreign_key: :panel_backup_destination_id,
+                                   inverse_of: :panel_backup_destination, dependent: :restrict_with_error
+  # History only: the objects themselves stay in the bucket, like the accessory dumps.
+  has_many :panel_backups, dependent: :delete_all
 
   before_validation :normalize
 

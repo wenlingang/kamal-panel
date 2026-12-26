@@ -1,0 +1,48 @@
+zh-CN:
+  panel_backups:
+    section:
+      title: 面板自身备份
+      subtitle: 每天凌晨 2:47 把面板自己的数据库（用户、应用配置、.kamal/secrets、hooks、SSH 私钥、审计、告警规则）复制一份到下面选的存储。面板主机盘坏了或卷被删了，也能从备份恢复。
+      no_destination: 先在上面添加一个备份存储，才能开启面板自身备份。
+      destination: 存到
+      destination_hint: 选「不备份」即关闭。备份放在 前缀/kamal-panel/ 下。
+      "off": 不备份
+      keep: 保留份数
+      keep_hint: 超出的旧备份会从存储桶里删除（1–90）。
+      save: 保存
+      run_now: 立即备份
+      used_by: 面板自身备份
+      last_failed: "%{time} 的面板备份失败"
+      restore_title: 怎么从备份恢复
+      restore_stop: 停掉面板容器（数据卷保留）。
+      restore_replace: 下载一份备份，在数据卷的 storage 目录里替换数据库，并删掉旧的 WAL 文件：
+      restore_keys: 备份里的密钥、SSH 私钥和密码是用面板的加密密钥（AR_ENCRYPTION_*）加密的，密钥不在备份里。恢复时必须用原来那套密钥启动，否则这些数据读不出来。
+      restore_start: 用原来的密钥启动面板，登录后检查应用和凭据是否正常。
+      keys_in_volume: 这台面板的加密密钥是首次启动时自动生成的，存在数据卷的 storage/panel_secrets.yml 里，不会上传到备份。卷丢了，密钥也就没了，请把这个文件另外保存好（或把里面的值改成环境变量）。
+    create:
+      started: 已开始备份面板数据库，稍后刷新查看结果。
+      not_enabled: 还没开启面板自身备份。
+    runner:
+      interrupted: 面板在备份过程中重启，这次备份没有完成。
+
+  panel_backup_settings:
+    update:
+      enabled: 已开启面板自身备份，每天凌晨 2:47 执行。
+      disabled: 已关闭面板自身备份。存储桶里已有的备份会保留。
+
+  activerecord:
+    attributes:
+      instance_setting:
+        panel_backup_keep: 保留份数
+        panel_backup_destination: 备份存储
+
+  attention:
+    items:
+      panel_backup_failing: 面板自身备份最近一次失败
+
+  audit:
+    actions:
+      panel_backup:
+        configure: 设置面板自身备份
+        run: 立即备份面板
+        download: 下载面板备份
