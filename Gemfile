@@ -19,6 +19,9 @@ gem "stimulus-rails"
 # [https://guides.rubyonrails.org/active_model_basics.html#securepassword]
 gem "bcrypt", "~> 3.1.7"
 
+# QR code for setting up two-step verification (account → two-step verification). Pure Ruby, MIT.
+gem "rqrcode", "~> 3.1"
+
 # Rails' built-in locale is English only. The panel UI is in Chinese, and strings like
 # time_ago_in_words and validation error messages come from Rails rather than this repo's templates;
 # without this gem they would show up in English mixed into Chinese pages ("less than a minute前").

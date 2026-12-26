@@ -23,7 +23,14 @@ class SessionsController < ApplicationController
 
     # A deactivated account and a wrong password get the same message: treating them differently
     # would confirm to an unauthenticated person that this email exists.
-    if user && !user.deactivated?
+    if user && !user.deactivated? && user.two_factor_enabled?
+      # The password was right, but this browser is not signed in yet: it gets a pending login,
+      # finished with a code by TwoFactorLoginsController. The known-device cookie waits too, so a
+      # password alone never earns a failure counter of its own.
+      session[:pending_login] = { "user_id" => user.id, "remember" => params[:remember_me] == "1",
+                                  "at" => Time.current.to_i, "salt" => user.password_salt.last(10) }
+      redirect_to new_two_factor_login_path
+    elsif user && !user.deactivated?
       remember_device_for(user)
       start_new_session_for user, remember: params[:remember_me] == "1"
       redirect_to after_authentication_url
@@ -62,12 +69,5 @@ class SessionsController < ApplicationController
 
       user = User.find_by(email_address: email)
       device if user && user.id == user_id && ActiveSupport::SecurityUtils.secure_compare(user.password_salt.last(10), salt.to_s)
-    end
-
-    def remember_device_for(user)
-      user_id, device, = cookies.signed[:known_account]
-      device = SecureRandom.hex(16) unless user_id == user.id && device.present?
-      cookies.signed[:known_account] = { value: [ user.id, device, user.password_salt.last(10) ], expires: 1.year,
-                                         httponly: true, same_site: :lax, secure: request.ssl? }
     end
 end

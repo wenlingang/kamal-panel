@@ -1,0 +1,64 @@
+<div class="page-head">
+  <div class="page-title">
+    <h1><%= t(".title") %></h1>
+    <p class="page-sub"><%= t(".subtitle") %></p>
+  </div>
+</div>
+
+<%= render "account_two_factors/recovery_codes", codes: flash[:recovery_codes] if flash[:recovery_codes].present? %>
+
+<% if @user.two_factor_enabled? %>
+  <section class="section">
+    <div class="panel">
+      <p><%= status_badge(:ok, t(".on")) %></p>
+      <p class="hint"><%= t(".on_since", time: l(@user.otp_enabled_at, format: :short), count: @user.recovery_codes_left) %></p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <h2><%= t(".regenerate") %></h2>
+    </div>
+    <div class="panel">
+      <p class="hint"><%= t(".regenerate_hint") %></p>
+      <%= form_with url: recovery_codes_account_two_factor_path, method: :post do |form| %>
+        <input type="email" name="username" value="<%= @user.email_address %>" autocomplete="username" hidden>
+        <div>
+          <%= label_tag :regenerate_current_password, t(".current_password") %>
+          <%= form.password_field :current_password, id: "regenerate_current_password", required: true,
+                                  autocomplete: "current-password", maxlength: 72 %>
+        </div>
+        <%= form.submit t(".regenerate_submit"), class: "btn" %>
+      <% end %>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <h2><%= t(".disable") %></h2>
+    </div>
+    <div class="panel">
+      <p class="hint"><%= t(".disable_hint") %></p>
+      <%= form_with url: account_two_factor_path, method: :delete do |form| %>
+        <input type="email" name="username" value="<%= @user.email_address %>" autocomplete="username" hidden>
+        <div>
+          <%= label_tag :current_password, t(".current_password") %>
+          <%= form.password_field :current_password, required: true, autocomplete: "current-password", maxlength: 72 %>
+        </div>
+        <div>
+          <%= label_tag :code, t(".code") %>
+          <%= form.text_field :code, required: true, autocomplete: "one-time-code", spellcheck: false, maxlength: 20 %>
+        </div>
+        <%= form.submit t(".disable_submit"), class: "btn" %>
+      <% end %>
+    </div>
+  </section>
+<% else %>
+  <section class="section">
+    <div class="panel">
+      <p><%= t(".off") %></p>
+      <p class="hint"><%= t(".off_hint") %></p>
+      <%= link_to t(".enable"), new_account_two_factor_path, class: "btn-primary" %>
+    </div>
+  </section>
+<% end %>

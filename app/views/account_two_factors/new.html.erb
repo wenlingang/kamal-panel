@@ -1,0 +1,42 @@
+<%# The secret on this page becomes the account's once confirmed: not in Turbo's page cache. %>
+<% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
+<%= breadcrumb(t(".back"), account_two_factor_path) %>
+
+<div class="page-head">
+  <div class="page-title">
+    <h1><%= t(".title") %></h1>
+    <p class="page-sub"><%= t(".subtitle") %></p>
+  </div>
+</div>
+
+<section class="section">
+  <div class="panel">
+    <ol class="steps">
+      <li>
+        <p><%= t(".scan") %></p>
+        <%# An <img> with a data URI rather than the SVG inlined: nothing generated goes into the page
+            unescaped. %>
+        <div class="qr-code"><%= image_tag "data:image/svg+xml;base64,#{Base64.strict_encode64(RQRCode::QRCode.new(@uri).as_svg(module_size: 4, use_path: true, viewbox: true))}",
+                                           alt: t(".qr_label") %></div>
+        <p class="hint"><%= t(".manual") %></p>
+        <pre class="mono"><%= @secret.scan(/.{1,4}/).join(" ") %></pre>
+      </li>
+      <li>
+        <p><%= t(".confirm") %></p>
+        <%= form_with url: account_two_factor_path, method: :post do |form| %>
+          <input type="email" name="username" value="<%= Current.user.email_address %>" autocomplete="username" hidden>
+          <div>
+            <%= label_tag :code, t(".code") %>
+            <%= form.text_field :code, required: true, autocomplete: "one-time-code", inputmode: "numeric",
+                                spellcheck: false, maxlength: 8, placeholder: "123456" %>
+          </div>
+          <div>
+            <%= label_tag :current_password, t(".current_password") %>
+            <%= form.password_field :current_password, required: true, autocomplete: "current-password", maxlength: 72 %>
+          </div>
+          <%= form.submit t(".submit"), class: "btn-primary" %>
+        <% end %>
+      </li>
+    </ol>
+  </div>
+</section>

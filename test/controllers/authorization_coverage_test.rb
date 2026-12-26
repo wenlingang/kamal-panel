@@ -10,7 +10,7 @@ require "test_helper"
 class AuthorizationCoverageTest < ActiveSupport::TestCase
   DECLARATIVE = {
     "ManagedAppsController" => %w[new create],
-    "UsersController" => %w[index new create edit update deactivate reactivate],
+    "UsersController" => %w[index new create edit update deactivate reactivate reset_two_factor],
     "CredentialsController" => %w[index new create edit update destroy],
     "RegistryCredentialsController" => %w[new create edit update destroy],
     "GitConnectionsController" => %w[index new create edit update destroy check],

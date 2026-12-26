@@ -7,5 +7,7 @@ Rails.application.config.filter_parameters += [
   :passw, :email, :secret, :token, :_key, :crypt, :salt, :certificate, :otp, :ssn, :cvv, :cvc,
   :config_yaml, :destination_config_yaml, :value, :kamal_hooks,
   # A notification channel's target is a webhook URL that carries its token (or mail addresses).
-  :target
+  :target,
+  # The two-step verification field also takes recovery codes, which work until used.
+  /\Acode\z/
 ]

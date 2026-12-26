@@ -1,5 +1,8 @@
 Rails.application.routes.draw do
   resource :session
+  # The second step of signing in, for accounts with two-step verification on: the password was
+  # right, the code from the app (or a recovery code) is still owed.
+  resource :two_factor_login, only: [ :new, :create ], path: "session/two_factor"
   # First-run setup: create the first admin, with the one-time token from the panel's logs. Only
   # while there are no users (FirstRunSetup).
   resource :setup, only: [ :show, :create ]
@@ -9,6 +12,10 @@ Rails.application.routes.draw do
   resource :locale, only: [ :update ]
   # Change your own password while signed in. Same reasoning as :locale: no user id, only one's own.
   resource :account_password, only: [ :edit, :update ], path: "account/password"
+  # Turning two-step verification on and off for your own account. Same reasoning: no user id.
+  resource :account_two_factor, only: [ :show, :new, :create, :destroy ], path: "account/two_factor" do
+    post :recovery_codes
+  end
   resources :passwords, param: :token
   # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html
 
@@ -113,6 +120,8 @@ Rails.application.routes.draw do
   resources :users, only: [ :index, :new, :create, :edit, :update ] do
     post :deactivate, on: :member
     post :reactivate, on: :member
+    # For someone who lost their phone and their recovery codes: an admin turns it off (never on).
+    post :reset_two_factor, on: :member
   end
   # Credentials are admin-only (design 12). No show: credentials are write-only, there is no such
   # thing as "taking a look at the contents".

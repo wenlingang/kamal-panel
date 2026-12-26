@@ -1,0 +1,24 @@
+<%# Same centered card as the password step: one field, one thing to do. %>
+<div class="auth">
+  <div class="auth-card">
+    <h1><%= t(".title") %></h1>
+
+    <%= tag.div(flash[:alert], class: "flash-alert") if flash[:alert] %>
+
+    <p class="hint"><%= t(".lead") %></p>
+
+    <%= form_with url: two_factor_login_path do |form| %>
+      <div>
+        <%= label_tag :code, t(".code") %>
+        <%# one-time-code lets phones offer a code from the clipboard. Not numeric-only: a recovery
+            code has letters, and goes in the same field. %>
+        <%= form.text_field :code, required: true, autofocus: true, autocomplete: "one-time-code",
+                            spellcheck: false, maxlength: 20, placeholder: "123456" %>
+        <p class="hint"><%= t(".recovery_hint") %></p>
+      </div>
+      <%= form.submit t(".submit"), class: "btn-primary" %>
+    <% end %>
+  </div>
+
+  <p class="auth-aside"><%= link_to t(".back"), new_session_path %></p>
+</div>

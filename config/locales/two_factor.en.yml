@@ -1,0 +1,77 @@
+en:
+  layouts:
+    application:
+      two_factor: Two-step verification
+  flash:
+    two_factor:
+      bad_code: That code is wrong or was already used. Enter the latest code from your authenticator app.
+      expired: The sign-in timed out. Enter your password again.
+      locked: "Too many wrong codes. Try signing in again in %{minutes} minutes."
+      enabled: Two-step verification is on, and you were signed out on other devices. Save the recovery codes below.
+      disabled: Two-step verification is off.
+      codes_regenerated: New recovery codes were made; all the old ones no longer work.
+      self_reset: You can't turn off your own two-step verification here; use the Two-step verification page.
+      reset: "Two-step verification is off for %{email}. They sign in with their password alone until they turn it on again."
+  two_factor_logins:
+    new:
+      title: Two-step verification
+      lead: Open the authenticator app on your phone (Google Authenticator, 1Password, …) and enter the 6-digit code it shows for Kamal Panel.
+      code: Code
+      recovery_hint: Without your phone, enter one of your recovery codes instead. Each works once.
+      submit: Verify and sign in
+      back: Back to sign in
+  account_two_factors:
+    show:
+      title: Two-step verification
+      subtitle: Signing in asks for a code from your phone as well as your password, so a leaked password alone can't get into the panel. The panel holds the SSH keys to every server; everyone should turn this on.
+      "on": "On"
+      on_since:
+        one: "On since %{time}. %{count} recovery code left."
+        other: "On since %{time}. %{count} recovery codes left."
+      "off": "Off"
+      off_hint: "You need an authenticator app: Google Authenticator, Microsoft Authenticator, 1Password and the like all work."
+      enable: Turn on two-step verification
+      regenerate: New recovery codes
+      regenerate_hint: For when you used up or lost your recovery codes. All the old ones stop working.
+      regenerate_submit: Make new recovery codes
+      disable: Turn off two-step verification
+      disable_hint: Signing in then takes only your password.
+      current_password: Current password
+      code: Code or recovery code
+      disable_submit: Turn off two-step verification
+    new:
+      back: Two-step verification
+      title: Turn on two-step verification
+      subtitle: Two steps. Once it is on, you are signed out on other devices.
+      scan: Scan the QR code with your authenticator app.
+      qr_label: Two-step verification QR code
+      manual: "Can't scan it? Choose manual entry in the app and type this key:"
+      confirm: Enter the 6-digit code the app shows, and your current password.
+      code: Code
+      current_password: Current password
+      submit: Turn on
+    recovery_codes:
+      title: These recovery codes are shown only once
+      hint: "If you lose or replace your phone, a recovery code signs you in instead of a code from the app. There are %{count}; each works once. Keep them in a password manager or print them."
+  users:
+    two_factor:
+      title: Two-step verification
+      "on": "On"
+      "off": Off. Only the person themselves can turn it on, from their Two-step verification page.
+      self_hint: Manage your own two-step verification from the Two-step verification page.
+      reset_hint: If they lost both their phone and their recovery codes, turn it off here; they can turn it on again after signing in.
+      reset: Turn off two-step verification
+      reset_confirm: "Turn off two-step verification for %{email}? The account can then be signed in to with the password alone."
+  audit:
+    actions:
+      user:
+        enable_two_factor: Turned on two-step verification
+        disable_two_factor: Turned off two-step verification
+        reset_two_factor: Admin turned off two-step verification
+        regenerate_recovery_codes: Made new recovery codes
+        use_recovery_code: Signed in with a recovery code
+    details:
+      user:
+        recovery_codes_left:
+          one: "%{count} recovery code left"
+          other: "%{count} recovery codes left"

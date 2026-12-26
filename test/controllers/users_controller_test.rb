@@ -81,4 +81,27 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
     assert_equal "admin", users(:two).reload.role
     assert_equal "不能降级最后一个 admin", flash[:alert]
   end
+
+  test "an admin can turn off someone else's two-step verification, not their own" do
+    secret = Totp.generate_secret
+    target = users(:one)
+    target.enable_two_factor!(secret, Totp.code_for(secret, Totp.step_at(Time.current)))
+    admin = users(:two)
+    admin.enable_two_factor!(secret, Totp.code_for(secret, Totp.step_at(Time.current)))
+
+    sign_in_as users(:one)
+    post reset_two_factor_user_path(admin)
+    assert admin.reload.two_factor_enabled?, "non-admins can't"
+
+    sign_in_as admin
+    get edit_user_path(target)
+    assert_response :success
+    post reset_two_factor_user_path(admin)
+    assert admin.reload.two_factor_enabled?, "not one's own"
+
+    post reset_two_factor_user_path(target)
+    assert_redirected_to edit_user_path(target)
+    assert_not target.reload.two_factor_enabled?
+    assert AuditLog.exists?(action_name: "user.reset_two_factor", user: admin, target_user: target)
+  end
 end

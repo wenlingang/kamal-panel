@@ -16,6 +16,8 @@ class AuditLog < ApplicationRecord
 
   ACCESS_ACTIONS = %w[
     user.create user.update_role user.deactivate user.reactivate user.change_password
+    user.enable_two_factor user.disable_two_factor user.reset_two_factor user.regenerate_recovery_codes
+    user.use_recovery_code
     app.add_member app.remove_member app.update app.deactivate app.reactivate
     credential.create credential.rotate credential.delete
     registry_credential.create registry_credential.rotate registry_credential.delete
