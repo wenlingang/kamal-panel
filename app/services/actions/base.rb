@@ -24,6 +24,8 @@ module Actions
         "accessory_restart" => Actions::AccessoryRestart,
         "accessory_reboot"  => Actions::AccessoryReboot,
         "proxy_restart"     => Actions::ProxyRestart,
+        "proxy_reboot"      => Actions::ProxyReboot,
+        "server_bootstrap"  => Actions::ServerBootstrap,
         "prune"             => Actions::Prune,
         "force_unlock"      => Actions::ForceUnlock,
         "logs"              => Actions::Logs
@@ -38,9 +40,11 @@ module Actions
 
     def self.action_name = registry.key(self)
 
-    # An action only declares whether it changes live state; who may run it is interpreted by
-    # ManagedAppPolicy#run?.
+    # An action only declares whether it changes live state, and whether it changes the hosts
+    # themselves rather than this app's containers (changes_host?); who may run it is interpreted
+    # by ManagedAppPolicy#run?.
     def self.mutating? = true
+    def self.changes_host? = false
     def self.requires_lock? = true
     def self.confirm_by_name? = false
 

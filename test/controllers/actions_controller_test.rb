@@ -113,7 +113,7 @@ class ActionsControllerTest < ActionDispatch::IntegrationTest
     sign_in_as users(:one)
 
     %w[ start restart stop rollback force_unlock maintenance live accessory_restart accessory_reboot
-        proxy_restart prune ].each do |name|
+        proxy_restart proxy_reboot server_bootstrap prune ].each do |name|
       post managed_app_actions_path(@managed_app), params: { name: }
 
       assert_redirected_to managed_app_path(@managed_app, tab: "actions")
@@ -136,6 +136,47 @@ class ActionsControllerTest < ActionDispatch::IntegrationTest
   def accessory_app
     ManagedApp.create!(name: "shop", config_yaml: file_fixture("accessory_deploy.yml").read,
                        destination: "production")
+  end
+
+  # Rebooting the shared kamal-proxy or installing Docker as root reaches every app on the host, so
+  # being a member of this app isn't enough -- not even with the name typed in.
+  test "a member of the app cannot reboot the proxy or bootstrap the hosts" do
+    developer = users(:three)
+    AppMembership.create!(user: developer, managed_app: @managed_app)
+    sign_in_as developer
+
+    %w[ proxy_reboot server_bootstrap ].each do |name|
+      assert_no_difference("AuditLog.count") do
+        post managed_app_actions_path(@managed_app), params: { name:, confirm_name: @managed_app.name }
+      end
+      assert_redirected_to managed_app_path(@managed_app, tab: "actions")
+      assert_equal "没有权限执行该操作", flash[:alert], "#{name} should be admin-only"
+    end
+  end
+
+  test "admin proxy reboot needs the app name typed, then goes through the common audited path" do
+    sign_in("admin")
+
+    assert_no_difference("AuditLog.count") do
+      post managed_app_actions_path(@managed_app), params: { name: "proxy_reboot", confirm_name: "wrong" }
+    end
+    assert_equal I18n.t("flash.confirm_name_failed"), flash[:alert]
+
+    assert_difference("AuditLog.count", 1) do
+      post managed_app_actions_path(@managed_app), params: { name: "proxy_reboot", confirm_name: @managed_app.name }
+    end
+    assert_equal [ "proxy_reboot", "pending" ], [ AuditLog.last.action_name, AuditLog.last.result ]
+    assert_redirected_to managed_app_action_path(@managed_app, AuditLog.last)
+  end
+
+  test "admin server bootstrap is audited against every host of the app" do
+    sign_in("admin")
+
+    assert_difference("AuditLog.count", 1) do
+      post managed_app_actions_path(@managed_app), params: { name: "server_bootstrap" }
+    end
+    assert_equal "server_bootstrap", AuditLog.last.action_name
+    assert_equal @managed_app.parsed_config.all_hosts, AuditLog.last.hosts
   end
 
   test "a failed run's page says what most likely went wrong, with the command to copy" do

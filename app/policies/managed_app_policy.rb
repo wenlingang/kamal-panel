@@ -28,7 +28,14 @@ class ManagedAppPolicy
 
   # once it is written back into the action class, the authorization rule lives in two places at
   # once.
-  def run?(action_class) = action_class.mutating? ? act? : view_logs?
+  #
+  # Changing the hosts themselves (replacing the kamal-proxy every app on the host shares,
+  # installing Docker as root) reaches past the app a member is trusted with: admins only.
+  def run?(action_class)
+    return !deactivated? && user.admin? if action_class.changes_host?
+
+    action_class.mutating? ? act? : view_logs?
+  end
 
   private
     attr_reader :user, :managed_app

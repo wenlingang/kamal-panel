@@ -217,6 +217,14 @@
              warning: t("managed_apps.actions_panel.proxy.restart_warning", name: managed_app.name, hosts: list.(config.app_hosts)),
              submit: t("managed_apps.actions_panel.proxy.restart_submit"),
              disabled: action_disabled?(managed_app, Actions::ProxyRestart, lock) %>
+  <%# A restart keeps the old container; after a Kamal upgrade raised the minimum kamal-proxy version, or a
+      change to proxy.run in deploy.yml, only a reboot (new container) helps. Admin-only, same typed name. %>
+  <p class="hint"><%= t("managed_apps.actions_panel.proxy.reboot_explain") %></p>
+  <%= render "managed_apps/confirm_name_action", managed_app: managed_app, name: "proxy_reboot",
+             summary: t("managed_apps.actions_panel.proxy.reboot"),
+             warning: t("managed_apps.actions_panel.proxy.reboot_warning", name: managed_app.name, hosts: list.(config.app_hosts)),
+             submit: t("managed_apps.actions_panel.proxy.reboot_submit"),
+             disabled: action_disabled?(managed_app, Actions::ProxyReboot, lock) %>
 </section>
 
 <%# ── Housekeeping ────────────────────────────────────────────────── %>
@@ -229,5 +237,12 @@
   <div class="action-buttons">
     <%= action_button managed_app, "prune", t("managed_apps.actions_panel.housekeeping.prune"), lock: lock,
                       confirm: t("managed_apps.actions_panel.housekeeping.prune_confirm", name: managed_app.name, hosts: list.(config.all_hosts)) %>
+  </div>
+  <%# For a host added to the app that has no Docker yet: kamal installs it as root from get.docker.com.
+      Hosts that already have Docker are skipped. Admin-only; the dialog says what will run as root. %>
+  <p class="hint"><%= t("managed_apps.actions_panel.housekeeping.bootstrap_explain") %></p>
+  <div class="action-buttons">
+    <%= action_button managed_app, "server_bootstrap", t("managed_apps.actions_panel.housekeeping.bootstrap"), lock: lock,
+                      confirm: t("managed_apps.actions_panel.housekeeping.bootstrap_confirm", name: managed_app.name, hosts: list.(config.all_hosts)) %>
   </div>
 </section>

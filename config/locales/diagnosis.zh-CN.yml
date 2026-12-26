@@ -11,6 +11,9 @@ zh-CN:
     deploy_lock:
       cause: "这个应用的 Kamal 发布锁被另一个发布占着。"
       fix: "等它结束。如果其实没有发布在进行（之前的执行中途断了），在「操作」页用「强制解锁」释放。"
+    proxy_too_old:
+      cause: "主机上的 kamal-proxy 版本低于当前 Kamal 要求的最低版本（Kamal 升级后常见），发布被拒绝。"
+      fix: "请管理员在「操作」页的「代理」里用「重建并升级代理」：会逐台删除旧的 kamal-proxy 并按新版本重建，期间这些主机上所有应用的请求会中断片刻。完成后重新发布。"
     host_key_mismatch:
       cause: "主机的 SSH 指纹和面板之前记录的不一致，连接被拒绝。"
       fix: "如果服务器重装或换过，删掉旧指纹后重连；如果没有，可能有人在中间劫持，先核实再信任新指纹。"
@@ -22,7 +25,7 @@ zh-CN:
       fix: "确认主机在线、deploy.yml 里的地址正确、22 端口（或配置的端口）对面板开放。"
     docker_missing:
       cause: "主机上没有安装 Docker，而 Kamal 发布离不开它。"
-      fix: "用 root 在主机上安装 Docker，或执行 \"kamal server bootstrap\"，然后重新发布。"
+      fix: "请管理员在「操作」页的「维护」里点「初始化主机（安装 Docker）」（SSH 用户需要是 root 或能免密 sudo），或用 root 在主机上执行下面的命令，然后重新发布。"
     docker_permission:
       cause: "SSH 用户没有权限使用主机上的 Docker。"
       fix: "把该用户加入主机的 docker 组并重新登录（或改用 root 发布）。"
