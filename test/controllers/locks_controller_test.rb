@@ -77,6 +77,20 @@ class LocksControllerTest < ActionDispatch::IntegrationTest
     assert_select "#action-group-aliases tr#alias-ship .action-unavailable", text: I18n.t("aliases.panel.refused.not_exec")
   end
 
+  test "one-off commands are disabled while the running version is stale" do
+    @managed_app.update!(config_yaml: file_fixture("alias_deploy.yml").read)
+    Observation.where(managed_app: @managed_app).update_all(observed_at: 2.days.ago)
+    give_ssh_key
+    sign_in_as users(:two)
+
+    with_lock_status({ locked: false, details: nil, error: nil }) do
+      get managed_app_lock_path(@managed_app)
+    end
+
+    assert_select "#action-group-aliases tr#alias-migrate button[disabled]"
+    assert_select "#action-group-aliases .action-unavailable", text: I18n.t("aliases.panel.version_unknown")
+  end
+
   test "an app without aliases says how to add one" do
     give_ssh_key
     sign_in_as users(:two)

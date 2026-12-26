@@ -10,13 +10,13 @@ class Actions::RunAliasTest < ActiveSupport::TestCase
   def run_alias(target, version: "abc123") = Actions::RunAlias.new(build_app, target:, target_version: version)
 
   test "the parser hands over every alias with its raw command" do
-    assert_equal %w[ migrate uname psql console other ship rem ghost dashdash eqi numi longcfg rolep accreuse ],
+    assert_equal %w[ migrate uname psql console other ship rem ghost dashdash eqi numi longcfg rolep accreuse pfalse ],
                  config.aliases.map { |a| a[:name] }
     assert_equal 'app exec --reuse "bin/rails db:migrate"', config.alias_entry("migrate")[:command]
   end
 
   test "only terminal-free app/accessory exec against this config can run" do
-    assert_equal %w[ migrate uname psql rolep accreuse ], config.runnable_alias_names
+    assert_equal %w[ migrate uname psql rolep accreuse pfalse ], config.runnable_alias_names
     assert_equal :interactive_or_retarget, config.alias_refusal("console")
     assert_equal :interactive_or_retarget, config.alias_refusal("other")
     assert_equal :not_exec, config.alias_refusal("ship")
@@ -56,6 +56,7 @@ class Actions::RunAliasTest < ActiveSupport::TestCase
     assert_equal %w[ 10.0.0.3 ], run_alias("accreuse").affected_hosts
     # -p with -r: Kamal picks that role's primary, so every app host is listed rather than a wrong one.
     assert_equal %w[ 10.0.0.1 10.0.0.2 ], run_alias("rolep").affected_hosts
+    assert_equal %w[ 10.0.0.1 10.0.0.2 ], run_alias("pfalse").affected_hosts
   end
 
   test "an app without aliases has none" do

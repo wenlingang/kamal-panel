@@ -19,4 +19,4 @@ en:
         shadowed: Shares its name with a built-in Kamal command (or is a prefix of one), so kamal runs the built-in instead of this alias.
         not_exec: Only app exec or accessory exec can run here; for deploys, restarts and the like, use the buttons above.
         unknown_accessory: Points at an accessory this app's config doesn't declare.
-        interactive_or_retarget: Uses -i (needs a terminal) or -c/-d (switches to another config), which the panel can't run.
+        interactive_or_retarget: Uses -i (needs a terminal), -c/-d (switches to another config) or -- (drops the options the panel appends), which the panel can't run.

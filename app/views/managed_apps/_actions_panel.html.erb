@@ -212,6 +212,8 @@
   <div class="action-group-head">
     <h3><%= t("aliases.panel.title") %></h3>
   </div>
+  <%# Same rule as ActionsController: stale observations don't name the version to run in. %>
+  <% alias_version = running unless ManagedAppStatus.new(managed_app).stale? %>
   <% if config.aliases.empty? %>
     <p class="hint"><%= t("aliases.panel.none_html") %></p>
   <% else %>
@@ -238,10 +240,10 @@
                 <div class="row-actions">
                   <%= action_button managed_app, "run_alias", t("aliases.panel.run"),
                                     lock: lock, params: { target: entry[:name] }, css: "btn-quiet",
-                                    disabled: refusal.present? || running.nil?,
-                                    title: (refusal ? t("aliases.panel.refused.#{refusal}") : (t("aliases.panel.version_unknown") if running.nil?)),
+                                    disabled: refusal.present? || alias_version.nil?,
+                                    title: (refusal ? t("aliases.panel.refused.#{refusal}") : (t("aliases.panel.version_unknown") if alias_version.nil?)),
                                     confirm: t("aliases.panel.confirm", name: entry[:name], hosts: list.(hosts),
-                                               version: running, command: entry[:command]) %>
+                                               version: alias_version, command: entry[:command]) %>
                 </div>
                 <% if refusal %>
                   <p class="action-unavailable"><%= t("aliases.panel.refused.#{refusal}") %></p>
@@ -252,7 +254,7 @@
         </tbody>
       </table>
     </div>
-    <% if running.nil? %>
+    <% if alias_version.nil? %>
       <p class="action-unavailable"><%= t("aliases.panel.version_unknown") %></p>
     <% end %>
   <% end %>

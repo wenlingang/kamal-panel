@@ -42,3 +42,4 @@ aliases:
   longcfg: app exec --config_file=x.yml ls
   rolep: app exec -p -r web "uname -a"
   accreuse: accessory exec --reuse db "psql"
+  pfalse: app exec -p=false "ls"

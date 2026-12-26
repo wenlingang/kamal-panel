@@ -135,6 +135,8 @@ class Kamal::ParsedConfig
     def primary_only?(words)
       short = words.select { |word| word.match?(/\A-(?!-)/) }.map { |word| word[1..].to_s[/\A[a-zA-Z]+/].to_s }
       primary = words.include?("--primary") || short.any? { |letters| letters.include?("p") }
+      # -p false / -p=false / --primary=false turn it back off: run everywhere.
+      return false if words.any? { |word| word == "false" || word.end_with?("=false") }
       narrowed = words.any? { |word| word.split("=", 2).first.match?(/\A--(?:roles|hosts)\z/) } ||
                  short.any? { |letters| letters.match?(/[rh]/) }
       primary && !narrowed
