@@ -38,7 +38,7 @@
 
   <% if (last = backups.find { |backup| !backup.running? }) && last.failed? %>
     <div class="callout callout-warn backup-failure">
-      <p><strong><%= t("panel_backups.section.last_failed", time: timestamp(last.finished_at)) %></strong></p>
+      <p><strong><%= t("panel_backups.section.last_failed_html", time: timestamp(last.finished_at)) %></strong></p>
       <pre class="backup-error"><%= last.error %></pre>
     </div>
   <% end %>

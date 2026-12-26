@@ -63,7 +63,7 @@
 
       <% if last&.failed? %>
         <div class="callout callout-warn backup-failure">
-          <p><strong><%= t("backup_plans.tab.last_failed", time: timestamp(last.finished_at)) %></strong></p>
+          <p><strong><%= t("backup_plans.tab.last_failed_html", time: timestamp(last.finished_at)) %></strong></p>
           <% if (explained = last.explained_failure) %>
             <p><%= explained[:cause] %> <%= explained[:fix] %></p>
             <% if explained[:command] %><p><code><%= explained[:command] %></code><%= copy_button(explained[:command]) %></p><% end %>
@@ -73,7 +73,7 @@
       <% end %>
 
       <% if runs.empty? %>
-        <p class="empty-hint"><%= plan.enabled? ? t("backup_plans.tab.first_run", time: timestamp(plan.next_run_at)) : t("backup_plans.tab.never_run") %></p>
+        <p class="empty-hint"><%= plan.enabled? ? t("backup_plans.tab.first_run_html", time: timestamp(plan.next_run_at)) : t("backup_plans.tab.never_run") %></p>
       <% else %>
         <table>
           <thead>

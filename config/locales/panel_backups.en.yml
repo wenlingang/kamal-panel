@@ -12,7 +12,7 @@ en:
       save: Save
       run_now: Back up now
       used_by: Panel backup
-      last_failed: "The panel backup at %{time} failed"
+      last_failed_html: "The panel backup at %{time} failed"
       restore_title: How to restore from a backup
       restore_stop: Stop the panel container (keep the volume).
       restore_replace: "Download a copy and replace the database in the volume's storage directory, removing the old WAL files:"

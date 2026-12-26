@@ -33,10 +33,10 @@
                                   empty: placeholder(t(".unused"))) %></td>
               <td>
                 <% if destination.last_check_error %>
-                  <strong class="result-failure"><%= t(".check_failed_at", time: timestamp(destination.last_checked_at)) %></strong>
+                  <strong class="result-failure"><%= t(".check_failed_at_html", time: timestamp(destination.last_checked_at)) %></strong>
                   <p class="hint mono"><%= destination.last_check_error %></p>
                 <% elsif destination.last_checked_at %>
-                  <%= t(".check_ok_at", time: timestamp(destination.last_checked_at)) %>
+                  <%= t(".check_ok_at_html", time: timestamp(destination.last_checked_at)) %>
                 <% else %>
                   <%= placeholder(t(".never")) %>
                 <% end %>

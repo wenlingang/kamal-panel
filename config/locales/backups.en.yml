@@ -83,8 +83,8 @@ en:
       used_by: Used by
       unused: Not used yet
       last_check: Last check
-      check_ok_at: Worked at %{time}
-      check_failed_at: Failed at %{time}
+      check_ok_at_html: Worked at %{time}
+      check_failed_at_html: Failed at %{time}
       never: Not checked yet
       check: Check
       delete: Delete
@@ -155,8 +155,8 @@ en:
       run_now: Back up now
       delete: Remove
       delete_confirm: Stop backing up %{accessory}? Dumps already in storage stay there.
-      last_failed: The last backup failed (%{time}).
-      first_run: The first backup runs around %{time}.
+      last_failed_html: The last backup failed (%{time}).
+      first_run_html: The first backup runs around %{time}.
       never_run: No backups yet.
       started: Started
       result: Result

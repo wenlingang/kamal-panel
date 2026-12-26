@@ -12,7 +12,7 @@ zh-CN:
       save: 保存
       run_now: 立即备份
       used_by: 面板自身备份
-      last_failed: "%{time} 的面板备份失败"
+      last_failed_html: "%{time} 的面板备份失败"
       restore_title: 怎么从备份恢复
       restore_stop: 停掉面板容器（数据卷保留）。
       restore_replace: 下载一份备份，在数据卷的 storage 目录里替换数据库，并删掉旧的 WAL 文件：

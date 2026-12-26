@@ -83,8 +83,8 @@ zh-CN:
       used_by: 使用者
       unused: 暂未使用
       last_check: 最近检查
-      check_ok_at: "%{time} 检查通过"
-      check_failed_at: "%{time} 检查失败"
+      check_ok_at_html: "%{time} 检查通过"
+      check_failed_at_html: "%{time} 检查失败"
       never: 还没检查过
       check: 检查
       delete: 删除
@@ -153,8 +153,8 @@ zh-CN:
       run_now: 立即备份
       delete: 移除
       delete_confirm: 不再备份 %{accessory}？存储里已有的备份文件会保留。
-      last_failed: 最近一次备份失败（%{time}）。
-      first_run: 第一次备份大约在 %{time} 开始。
+      last_failed_html: 最近一次备份失败（%{time}）。
+      first_run_html: 第一次备份大约在 %{time} 开始。
       never_run: 还没有备份记录。
       started: 开始时间
       result: 结果
