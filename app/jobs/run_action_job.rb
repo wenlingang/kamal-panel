@@ -10,6 +10,11 @@ class RunActionJob < ApplicationJob
 
   # The command recorded for a run that was refused before Kamal started (AutoDeploy retries those).
   NOT_RUN = "(未执行)"
+  # The command recorded for a run that failed with an unexpected error (Kamal may have started).
+  ERRORED = "(执行出错)"
+  # Both markers are stored as-is and compared against (AutoDeploy), so they stay fixed strings;
+  # the action page shows them translated through these keys (actions.show.command_markers).
+  COMMAND_MARKERS = { NOT_RUN => "not_run", ERRORED => "errored" }.freeze
 
   def self.running_key(managed_app) = "run_action/running/#{managed_app.id}"
 
@@ -70,7 +75,11 @@ class RunActionJob < ApplicationJob
 
     Rails.logger.error("[action] 执行出错：#{e.class}: #{e.message}")
     # Not NOT_RUN: Kamal may have started, so AutoDeploy must not take it for a refusal and retry it.
-    finish_blocked(log, started || Time.current, "执行出错：#{e.message}", command: "(执行出错)") if log.reload.result == "pending"
+    if log.reload.result == "pending"
+      finish_blocked(log, started || Time.current,
+                     I18n.t("guardrails.blocked.run_error", locale: I18n.default_locale, error: e.message),
+                     command: ERRORED)
+    end
     finish_deploy_event(event, success: false) if event && event.reload.result == :running
   ensure
     release_app(app, log) if claimed
@@ -135,7 +144,8 @@ class RunActionJob < ApplicationJob
       key = self.class.running_key(app)
       return true if Rails.cache.write(key, log.id, expires_in: RUNNING_TTL, unless_exist: true)
 
-      finish_blocked(log, started, "本应用的另一个操作（##{Rails.cache.read(key)}）还在执行，未执行。等它结束后再试。")
+      finish_blocked(log, started, I18n.t("guardrails.blocked.another_action_running", locale: I18n.default_locale,
+                                                                                    id: Rails.cache.read(key)))
       false
     end
 
@@ -148,12 +158,12 @@ class RunActionJob < ApplicationJob
       lock = KamalLock.new(app).status
 
       if lock[:error]
-        finish_blocked(log, started, "锁状态未知：#{lock[:error]}")
+        finish_blocked(log, started, I18n.t("guardrails.blocked.lock_unknown", locale: I18n.default_locale, error: lock[:error]))
         return false
       end
 
       if lock[:locked]
-        finish_blocked(log, started, "部署进行中，未执行。持有者：#{lock[:details]}")
+        finish_blocked(log, started, I18n.t("guardrails.blocked.lock_held", locale: I18n.default_locale, holder: lock[:details]))
         return false
       end
 

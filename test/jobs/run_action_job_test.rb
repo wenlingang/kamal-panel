@@ -55,6 +55,26 @@ class RunActionJobTest < ExecutionLayerTest
     assert_match "锁状态未知", log.output_digest
   end
 
+  # The reason is stored with the run and read later by whoever opens it, so it is written in the
+  # panel's default language (like the guardrail reasons), not hard-coded Chinese.
+  test "the refusal reason follows the default language, English included" do
+    original_locale = I18n.default_locale
+    app = build_app
+    app.update_column(:config_yaml, app.config_yaml.sub("127.0.0.1", "192.0.2.1"))
+    log = start_log(app.reload, "stop")
+
+    I18n.default_locale = :en
+    RunActionJob.new.perform(log.id)
+
+    log.reload
+    assert_equal "failure", log.result
+    assert_equal RunActionJob::NOT_RUN, log.command
+    assert_match(/\ADeploy lock status unknown: /, log.output_digest)
+    assert_no_match(/锁状态未知/, log.output_digest)
+  ensure
+    I18n.default_locale = original_locale
+  end
+
   # An exception mid-run used to leave the audit row "pending" forever, and the action page saying
   # "running" forever. Whatever goes wrong, the row must end in a terminal state that says why.
   test "an error during execution finishes the audit row as a failure with the reason" do
