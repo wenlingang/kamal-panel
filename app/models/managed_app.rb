@@ -275,7 +275,7 @@ class ManagedApp < ApplicationRecord
       parsed_config
     rescue Kamal::ConfigParser::ParseError => e
       # (persisted column); content like that in design 13 §2.1 is always kept as-is. Only the
-      # prefix is translated.
+      # prefix is translated here: the reason arrives already translated from Kamal::ConfigParser.
       errors.add(:config_yaml, :unparseable, reason: e.message)
     end
 
@@ -291,7 +291,7 @@ class ManagedApp < ApplicationRecord
       return if kamal_hooks.blank?
 
       parsed = JSON.parse(kamal_hooks)
-      raise JSON::ParserError, "不是 JSON 对象" unless parsed.is_a?(Hash)
+      return errors.add(:kamal_hooks, :not_a_json_object) unless parsed.is_a?(Hash)
 
       unknown = parsed.keys - KAMAL_HOOK_NAMES
       if unknown.any?

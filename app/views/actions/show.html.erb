@@ -43,7 +43,8 @@
   <div class="terminal-head">
     <h2 id="terminal-title"><%= icon_tag("terminal", size: :sm) %><%= t(".output") %></h2>
     <% if @audit_log.command.present? %>
-      <code class="terminal-command">$ <%= @audit_log.command %></code>
+      <% marker = RunActionJob::COMMAND_MARKERS[@audit_log.command] %>
+      <code class="terminal-command">$ <%= marker ? t(".command_markers.#{marker}") : @audit_log.command %></code>
     <% end %>
   </div>
   <%# Output already persisted must be rendered first: someone who refreshes the page, or only opens it after execution has finished,

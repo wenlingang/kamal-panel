@@ -544,6 +544,9 @@ en:
       hosts: Hosts
       output: Output
       back_to_app: Back to the app
+      command_markers:
+        not_run: (not run)
+        errored: (failed with an error)
 
   layouts:
     application:
@@ -821,6 +824,32 @@ en:
     hook_reported: Reported by hook
     panel: Panel deploy
 
+  # Kamal::ConfigParser::ParseError messages: shown as form errors on the app form, and stored as
+  # the poll error (in the default language) when background polling hits them.
+  config_parser:
+    errors:
+      unparsable_output: "The parser subprocess returned output that could not be parsed: %{message}"
+      invalid_destination: "Invalid destination: it must be a short identifier made of letters, digits, underscores or hyphens (at most 63 characters), with no path separators or dots"
+      invalid_service: "Invalid service: it must be a short identifier made of letters, digits, underscores or hyphens (at most 63 characters), with no path separators or dots"
+      invalid_host: "Invalid host name/IP in servers (%{host}): write host, user@host, host:port or user@host:port (host is an IPv4 address or a host name: letters, digits, dots, underscores and hyphens, not starting with a hyphen), or an IPv6 address (\"::1\", \"[::1]\", \"[::1]:2222\"; Kamal cannot parse an IPv6 address with user@ in front of it)"
+      host_port_ignored: "%{host} in servers specifies port %{port}, but Kamal actually connects on ssh.port (%{ssh_port}), so a port written on the host has no effect. Put the port in ssh.port, or remove it from the host."
+      invalid_proxy_host: "Invalid domain in proxy.hosts (%{domain}): it must be a domain name (letters, digits, dots and hyphens, with an optional *. wildcard prefix), without a scheme, port or path"
+      proxy_command_unsupported: "ssh.proxy_command is not supported: the panel refuses to run local commands specified in the config file. To connect through a jump host, use ssh.proxy instead (format: [user@]host[:port], single hop only)."
+      invalid_ssh_port: "Invalid ssh.port: it must be a port number from 1 to 65535, digits only (current value: %{value})"
+      proxy_multi_hop: "Invalid ssh.proxy: only a single jump host is supported, so it cannot contain commas"
+      invalid_proxy: "Invalid ssh.proxy: the format must be [user@]host[:port], using only letters, digits, dots, underscores and hyphens"
+      destination_outside_tmpdir: "Rejected: the path derived from destination falls outside the temporary directory"
+      timeout: "Parsing timed out (%{seconds} seconds). deploy.yml may contain slow ERB."
+      no_output: "The parser subprocess produced no output. stderr: %{stderr}"
+
+  # Why a deploy hook report was refused. Stored on the app (in the default language) and shown on
+  # its page; the hook script itself only gets the status code.
+  api:
+    deploys:
+      rejections:
+        mismatch: "Received a report for service=%{service} / destination=%{destination}, but this token belongs to this app. Check whether the token was pasted into the hook of another project or another destination."
+        unparsable: "Cannot tell for now whether this report belongs to this app, because the app's deploy.yml currently fails to parse (see the parse error banner on the page). Reports will resume on their own once the config is fixed."
+
   rollback_candidates:
     cleaned_up: cleaned up on %{hosts}
 
@@ -850,7 +879,7 @@ en:
       added: Added %{name}
       replaced: Replaced %{name}
       deleted: Deleted %{name}
-      blocked: '%{name} is in use by %{apps} and cannot be deleted — the panel has no way to change the credential of an app that is already onboarded. What you can do is replace its contents (%{edit_path}): replacing takes effect for those apps immediately.'
+      blocked: '%{name} is in use by %{apps} and cannot be deleted. First open the edit page of each of these apps and switch it to a different credential, then delete this one. If you only want to update its contents, replace them instead (%{edit_path}): replacing takes effect for those apps immediately.'
     app:
       onboarded: Onboarded %{name}
       updated: Updated %{name}

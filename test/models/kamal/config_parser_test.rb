@@ -361,4 +361,15 @@ class Kamal::ConfigParserTest < ActiveSupport::TestCase
       assert_equal 1, CountingParser.runs
     end
   end
+
+  test "parse errors are written in the current locale, so an English interface shows English" do
+    error = I18n.with_locale(:en) do
+      assert_raises(Kamal::ConfigParser::ParseError) do
+        Kamal::ConfigParser.call(yaml: simple_yaml, destination: "../evil", destination_yaml: "")
+      end
+    end
+
+    assert_match(/\AInvalid destination: it must be a short identifier/, error.message)
+    assert_no_match(/\p{Han}/, error.message)
+  end
 end

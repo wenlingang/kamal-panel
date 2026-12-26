@@ -56,19 +56,18 @@ module Api
         head :no_content
       end
 
+      # The reason is stored on the app and shown on its page later; the hook script itself only
+      # gets the status code. There is no viewer to take a language from here, so it is written in
+      # the panel's default language, like the other reasons background work stores.
       def reject_mismatch(app)
-        app.reject_hook!(
-          "收到 service=#{params[:service]} / destination=#{params[:destination]} 的上报，" \
-          "但这个 token 属于本应用。请检查是不是把 token 粘到了别的项目或别的 destination 的 hook 里。"
-        )
+        app.reject_hook!(I18n.t("api.deploys.rejections.mismatch", locale: I18n.default_locale,
+                                                                   service: params[:service].to_s,
+                                                                   destination: params[:destination].to_s))
         head :conflict
       end
 
       def reject_unparsable(app)
-        app.reject_hook!(
-          "暂时无法判断这条上报是否属于本应用，因为这个应用的 deploy.yml 现在解析不过" \
-          "（见页面上的解析错误横幅）。配置修好之后，上报会自动恢复。"
-        )
+        app.reject_hook!(I18n.t("api.deploys.rejections.unparsable", locale: I18n.default_locale))
         head :conflict
       end
 

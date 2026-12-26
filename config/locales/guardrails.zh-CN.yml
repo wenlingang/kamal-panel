@@ -45,6 +45,10 @@ zh-CN:
       frozen_until: 部署冻结中，至 %{time}（%{reason}）。回滚不受影响。
       paused: 回滚后部署已暂停：%{reason} 在应用页点“恢复部署”后才能再部署。
       config_changed_in_queue: 排队期间应用的配置、hooks 或 secrets 被改过（另一次部署采纳了它自己版本的配置，或有人编辑了应用），未执行。确认配置后重新发起部署。
+      another_action_running: "本应用的另一个操作（#%{id}）还在执行，未执行。等它结束后再试。"
+      lock_unknown: "锁状态未知：%{error}"
+      lock_held: "部署进行中，未执行。持有者：%{holder}"
+      run_error: "执行出错：%{error}"
     banner:
       frozen: 本应用的部署已冻结
       frozen_all: 所有应用的部署已冻结

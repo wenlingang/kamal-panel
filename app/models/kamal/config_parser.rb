@@ -86,7 +86,7 @@ class Kamal::ConfigParser
         result
       end
     rescue JSON::ParserError => e
-      raise ParseError, "子进程返回了无法解析的输出：#{e.message}"
+      raise ParseError, I18n.t("config_parser.errors.unparsable_output", message: e.message)
     end
 
     def result_cache_key
@@ -115,8 +115,7 @@ class Kamal::ConfigParser
     def validate_destination!
       return if destination.is_a?(String) && destination.match?(DESTINATION_FORMAT)
 
-      raise ParseError, "destination 不合法：只能是字母、数字、下划线或连字符组成的短标识符（最多 63 个字符），" \
-                         "不能包含路径分隔符或点"
+      raise ParseError, I18n.t("config_parser.errors.invalid_destination")
     end
 
     def validate_service!(service)
@@ -124,8 +123,7 @@ class Kamal::ConfigParser
       # String.
       return if service.is_a?(String) && service.match?(SERVICE_FORMAT)
 
-      raise ParseError, "service 不合法：只能是字母、数字、下划线或连字符组成的短标识符（最多 63 个字符），" \
-                         "不能包含路径分隔符或点"
+      raise ParseError, I18n.t("config_parser.errors.invalid_service")
     end
 
     def config_path(dir)
@@ -146,10 +144,7 @@ class Kamal::ConfigParser
         spec = Kamal::HostSpec.parse(host)
 
         unless spec
-          raise ParseError, "servers 里的主机名/IP 不合法（#{host.inspect}）：只能写 host、user@host、" \
-                             "host:port、user@host:port（host 是 IPv4 或主机名：字母、数字、点、下划线、" \
-                             "连字符，不能以连字符开头），或 IPv6 地址（\"::1\"、\"[::1]\"、\"[::1]:2222\"；" \
-                             "Kamal 解析不了 IPv6 前面带 user@ 的写法）"
+          raise ParseError, I18n.t("config_parser.errors.invalid_host", host: host.inspect)
         end
 
         # SSHKit lets ssh.port (Kamal always sets it, 22 by default) override the port written on the
@@ -157,9 +152,8 @@ class Kamal::ConfigParser
         # the panel watch a different machine than the one Kamal deploys to.
         ssh_port = result["ssh_options"]["port"]
         if spec.port && spec.port != ssh_port
-          raise ParseError, "servers 里的 #{host.inspect} 写了端口 #{spec.port}，但 Kamal 实际会用 ssh.port" \
-                             "（#{ssh_port}）连接，写在主机上的端口不生效。请把端口写到 ssh.port，" \
-                             "或去掉主机上的端口。"
+          raise ParseError, I18n.t("config_parser.errors.host_port_ignored",
+                                  host: host.inspect, port: spec.port, ssh_port:)
         end
       end
     end
@@ -171,16 +165,14 @@ class Kamal::ConfigParser
         Array(role.dig("proxy", "hosts")).each do |domain|
           next if domain.is_a?(String) && domain.match?(DOMAIN_FORMAT)
 
-          raise ParseError, "proxy.hosts 里的域名不合法（#{domain.inspect}）：只能是域名" \
-                             "（字母、数字、点、连字符，可选 *. 通配前缀），不能带协议、端口或路径"
+          raise ParseError, I18n.t("config_parser.errors.invalid_proxy_host", domain: domain.inspect)
         end
       end
     end
 
     def build_ssh_options(raw_ssh_options)
       if raw_ssh_options["proxy_command_present"]
-        raise ParseError, "ssh.proxy_command 不受支持：面板拒绝执行配置文件里指定的本地命令。" \
-                           "如果需要经跳板机连接，请改用 ssh.proxy（格式：[user@]host[:port]，仅支持单跳）。"
+        raise ParseError, I18n.t("config_parser.errors.proxy_command_unsupported")
       end
 
       {
@@ -194,7 +186,7 @@ class Kamal::ConfigParser
       str = raw_port.to_s
 
       unless PORT_FORMAT.match?(str) && str.to_i.between?(1, 65535)
-        raise ParseError, "ssh.port 不合法：只能是 1-65535 之间的纯数字端口号（当前值：#{raw_port.inspect}）"
+        raise ParseError, I18n.t("config_parser.errors.invalid_ssh_port", value: raw_port.inspect)
       end
 
       str.to_i
@@ -203,11 +195,10 @@ class Kamal::ConfigParser
     def build_proxy(proxy_spec)
       return nil if proxy_spec.blank?
 
-      raise ParseError, "ssh.proxy 不合法：只支持单跳跳板机，不能包含逗号" if proxy_spec.include?(",")
+      raise ParseError, I18n.t("config_parser.errors.proxy_multi_hop") if proxy_spec.include?(",")
 
       unless PROXY_FORMAT.match?(proxy_spec)
-        raise ParseError, "ssh.proxy 不合法：格式必须是 [user@]host[:port]，" \
-                           "且只能使用字母、数字、点、下划线、连字符"
+        raise ParseError, I18n.t("config_parser.errors.invalid_proxy")
       end
 
       jump_spec = proxy_spec.include?("@") ? proxy_spec : "root@#{proxy_spec}"
@@ -219,7 +210,7 @@ class Kamal::ConfigParser
       expected_dir = Pathname.new(dir).expand_path
 
       unless path.expand_path.dirname == expected_dir
-        raise ParseError, "destination 解析出的路径超出了临时目录范围，已拒绝"
+        raise ParseError, I18n.t("config_parser.errors.destination_outside_tmpdir")
       end
 
       path
@@ -267,7 +258,7 @@ class Kamal::ConfigParser
           stdin_writer.kill
           stdout_reader.kill
           stderr_reader.kill
-          raise ParseError, "解析超时（#{timeout} 秒）。deploy.yml 中可能有耗时的 ERB。"
+          raise ParseError, I18n.t("config_parser.errors.timeout", seconds: timeout.to_s)
         end
 
         stdin_writer.join
@@ -275,7 +266,7 @@ class Kamal::ConfigParser
         stderr = stderr_reader.value
 
         if stdout.blank?
-          raise ParseError, "解析子进程无输出。stderr: #{stderr.truncate(500)}"
+          raise ParseError, I18n.t("config_parser.errors.no_output", stderr: stderr.truncate(500))
         end
       end
 

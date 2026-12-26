@@ -563,6 +563,9 @@ zh-CN:
       hosts: 主机
       output: 执行输出
       back_to_app: 返回应用
+      command_markers:
+        not_run: (未执行)
+        errored: (执行出错)
 
   layouts:
     application:
@@ -827,6 +830,32 @@ zh-CN:
     hook_reported: hook 上报
     panel: 面板发布
 
+  # Kamal::ConfigParser::ParseError messages: shown as form errors on the app form, and stored as
+  # the poll error (in the default language) when background polling hits them.
+  config_parser:
+    errors:
+      unparsable_output: "子进程返回了无法解析的输出：%{message}"
+      invalid_destination: "destination 不合法：只能是字母、数字、下划线或连字符组成的短标识符（最多 63 个字符），不能包含路径分隔符或点"
+      invalid_service: "service 不合法：只能是字母、数字、下划线或连字符组成的短标识符（最多 63 个字符），不能包含路径分隔符或点"
+      invalid_host: "servers 里的主机名/IP 不合法（%{host}）：只能写 host、user@host、host:port、user@host:port（host 是 IPv4 或主机名：字母、数字、点、下划线、连字符，不能以连字符开头），或 IPv6 地址（\"::1\"、\"[::1]\"、\"[::1]:2222\"；Kamal 解析不了 IPv6 前面带 user@ 的写法）"
+      host_port_ignored: "servers 里的 %{host} 写了端口 %{port}，但 Kamal 实际会用 ssh.port（%{ssh_port}）连接，写在主机上的端口不生效。请把端口写到 ssh.port，或去掉主机上的端口。"
+      invalid_proxy_host: "proxy.hosts 里的域名不合法（%{domain}）：只能是域名（字母、数字、点、连字符，可选 *. 通配前缀），不能带协议、端口或路径"
+      proxy_command_unsupported: "ssh.proxy_command 不受支持：面板拒绝执行配置文件里指定的本地命令。如果需要经跳板机连接，请改用 ssh.proxy（格式：[user@]host[:port]，仅支持单跳）。"
+      invalid_ssh_port: "ssh.port 不合法：只能是 1-65535 之间的纯数字端口号（当前值：%{value}）"
+      proxy_multi_hop: "ssh.proxy 不合法：只支持单跳跳板机，不能包含逗号"
+      invalid_proxy: "ssh.proxy 不合法：格式必须是 [user@]host[:port]，且只能使用字母、数字、点、下划线、连字符"
+      destination_outside_tmpdir: "destination 解析出的路径超出了临时目录范围，已拒绝"
+      timeout: "解析超时（%{seconds} 秒）。deploy.yml 中可能有耗时的 ERB。"
+      no_output: "解析子进程无输出。stderr: %{stderr}"
+
+  # Why a deploy hook report was refused. Stored on the app (in the default language) and shown on
+  # its page; the hook script itself only gets the status code.
+  api:
+    deploys:
+      rejections:
+        mismatch: "收到 service=%{service} / destination=%{destination} 的上报，但这个 token 属于本应用。请检查是不是把 token 粘到了别的项目或别的 destination 的 hook 里。"
+        unparsable: "暂时无法判断这条上报是否属于本应用，因为这个应用的 deploy.yml 现在解析不过（见页面上的解析错误横幅）。配置修好之后，上报会自动恢复。"
+
   rollback_candidates:
     cleaned_up: "%{hosts} 上已被清理"
 
@@ -856,7 +885,7 @@ zh-CN:
       added: 已添加 %{name}
       replaced: 已替换 %{name}
       deleted: 已删除 %{name}
-      blocked: "%{name} 正被 %{apps} 用着，删不掉——面板目前没有给已接入的应用改凭据的入口。你能做的是替换它的内容（%{edit_path}）：替换会立刻对上面这些应用生效。"
+      blocked: "%{name} 正被 %{apps} 用着，删不掉。请先到这些应用的编辑页把它换成别的凭据，再回来删除；如果只是想更新它的内容，可以直接替换（%{edit_path}）：替换会立刻对上面这些应用生效。"
     app:
       onboarded: 已接入 %{name}
       updated: 已更新 %{name}
