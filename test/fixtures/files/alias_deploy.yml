@@ -1,0 +1,45 @@
+service: blog
+image: example/blog
+
+servers:
+  web:
+    - 10.0.0.1
+    - 10.0.0.2
+
+registry:
+  server: registry.example.com
+  username: someone
+  password:
+    - KAMAL_REGISTRY_PASSWORD
+
+builder:
+  arch: amd64
+
+ssh:
+  user: deploy
+
+accessories:
+  db:
+    image: postgres:16
+    host: 10.0.0.3
+  cache:
+    image: redis:7
+    roles:
+      - web
+
+aliases:
+  migrate: app exec --reuse "bin/rails db:migrate"
+  uname: app exec -p -q "uname -a"
+  psql: accessory exec db "psql -c 'select 1'"
+  console: app exec -i --reuse "bin/rails console"
+  other: app exec -c config/other.yml "ls"
+  ship: deploy -d staging
+  rem: app exec "ls"
+  ghost: accessory exec nope "ls"
+  dashdash: app exec -- bin/rails db:migrate
+  eqi: app exec -i=true --reuse bash
+  numi: app exec -i1 bash
+  longcfg: app exec --config_file=x.yml ls
+  rolep: app exec -p -r web "uname -a"
+  accreuse: accessory exec --reuse db "psql"
+  pfalse: app exec -p=false "ls"

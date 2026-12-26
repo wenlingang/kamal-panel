@@ -113,7 +113,7 @@ class ActionsControllerTest < ActionDispatch::IntegrationTest
     sign_in_as users(:one)
 
     %w[ start restart stop rollback force_unlock maintenance live accessory_restart accessory_reboot
-        proxy_restart proxy_reboot server_bootstrap prune ].each do |name|
+        proxy_restart proxy_reboot server_bootstrap prune run_alias ].each do |name|
       post managed_app_actions_path(@managed_app), params: { name: }
 
       assert_redirected_to managed_app_path(@managed_app, tab: "actions")
@@ -190,5 +190,70 @@ class ActionsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select ".run-diagnosis", text: /#{Regexp.escape(I18n.t("failure_diagnosis.deploy_lock.cause"))}/
     assert_select ".run-diagnosis-command code", text: "kamal lock status"
+  end
+
+  def alias_app
+    ManagedApp.create!(name: "shop", config_yaml: file_fixture("alias_deploy.yml").read, destination: "production")
+  end
+
+  def observe_alias_app(app, version)
+    %w[ 10.0.0.1 10.0.0.2 ].each do |host|
+      Observation.create!(managed_app: app, host:, role: "web",
+                          container_name: "blog-web-production-#{version}", version:,
+                          docker_status: "running", reachable: true, observed_at: Time.current)
+    end
+  end
+
+  # Members get the one-off commands an admin wrote; the version is the running one, whatever was sent.
+  test "an app member runs an alias in the running version, audited with its hosts" do
+    app = alias_app
+    observe_alias_app(app, "v7")
+    developer = users(:three)
+    AppMembership.create!(user: developer, managed_app: app)
+    sign_in_as developer
+
+    assert_difference("AuditLog.count", 1) do
+      post managed_app_actions_path(app), params: { name: "run_alias", target: "migrate", version: "evil" }
+    end
+    log = AuditLog.last
+    assert_equal [ "run_alias", "migrate", "v7", "pending" ], [ log.action_name, log.target, log.target_version, log.result ]
+    assert_equal %w[ 10.0.0.1 10.0.0.2 ], log.hosts
+    assert_redirected_to managed_app_action_path(app, log)
+  end
+
+  test "an alias the panel won't run is refused without an audit entry" do
+    app = alias_app
+    observe_alias_app(app, "v7")
+    sign_in("admin")
+
+    %w[ console ship rem ghost nope ].each do |target|
+      assert_no_difference("AuditLog.count") do
+        post managed_app_actions_path(app), params: { name: "run_alias", target: }
+      end
+      assert_equal I18n.t("flash.invalid_target"), flash[:alert], target
+    end
+  end
+
+  test "an alias can't run before the panel knows the running version" do
+    app = alias_app
+    sign_in("admin")
+
+    assert_no_difference("AuditLog.count") do
+      post managed_app_actions_path(app), params: { name: "run_alias", target: "migrate" }
+    end
+    assert_equal I18n.t("aliases.flash.version_unknown"), flash[:alert]
+  end
+
+  test "an alias can't run on stale observations of the running version" do
+    app = alias_app
+    observe_alias_app(app, "v7")
+    Observation.where(managed_app: app).update_all(observed_at: 2.days.ago)
+    sign_in("admin")
+
+    assert ManagedAppStatus.new(app).stale?
+    assert_no_difference("AuditLog.count") do
+      post managed_app_actions_path(app), params: { name: "run_alias", target: "migrate" }
+    end
+    assert_equal I18n.t("aliases.flash.version_unknown"), flash[:alert]
   end
 end

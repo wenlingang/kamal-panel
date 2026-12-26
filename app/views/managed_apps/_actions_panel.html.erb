@@ -204,6 +204,62 @@
   <% end %>
 </section>
 
+<%# ── One-off commands ────────────────────────────────────────────── %>
+<%# The aliases: an admin wrote into deploy.yml; members run them but can't change them (configure? is
+    admin-only). Aliases the panel won't run stay listed, disabled, with the reason, so nobody wonders
+    where theirs went. The version is the one running now (the server picks it again on submit). %>
+<section class="action-group" id="action-group-aliases">
+  <div class="action-group-head">
+    <h3><%= t("aliases.panel.title") %></h3>
+  </div>
+  <%# Same rule as ActionsController: stale observations don't name the version to run in. %>
+  <% alias_version = running unless ManagedAppStatus.new(managed_app).stale? %>
+  <% if config.aliases.empty? %>
+    <p class="hint"><%= t("aliases.panel.none_html") %></p>
+  <% else %>
+    <p class="hint"><%= t("aliases.panel.explain") %></p>
+    <div class="accessory-wrap">
+      <table class="accessory-table alias-table">
+        <thead>
+          <tr>
+            <th><%= t("aliases.panel.name") %></th>
+            <th><%= t("aliases.panel.command") %></th>
+            <th><%= t("aliases.panel.hosts") %></th>
+            <th><span class="visually-hidden"><%= t("managed_apps.show.actions") %></span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% config.aliases.each do |entry| %>
+            <% refusal = config.alias_refusal(entry[:name]) %>
+            <% hosts = config.alias_hosts(entry[:name]) %>
+            <tr id="alias-<%= entry[:name].parameterize %>">
+              <td><strong class="mono"><%= entry[:name] %></strong></td>
+              <td class="mono"><%= entry[:command] %></td>
+              <td class="mono"><%= list.(hosts) %></td>
+              <td>
+                <div class="row-actions">
+                  <%= action_button managed_app, "run_alias", t("aliases.panel.run"),
+                                    lock: lock, params: { target: entry[:name] }, css: "btn-quiet",
+                                    disabled: refusal.present? || alias_version.nil?,
+                                    title: (refusal ? t("aliases.panel.refused.#{refusal}") : (t("aliases.panel.version_unknown") if alias_version.nil?)),
+                                    confirm: t("aliases.panel.confirm", name: entry[:name], hosts: list.(hosts),
+                                               version: alias_version, command: entry[:command]) %>
+                </div>
+                <% if refusal %>
+                  <p class="action-unavailable"><%= t("aliases.panel.refused.#{refusal}") %></p>
+                <% end %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+    <% if alias_version.nil? %>
+      <p class="action-unavailable"><%= t("aliases.panel.version_unknown") %></p>
+    <% end %>
+  <% end %>
+</section>
+
 <%# ── Proxy ───────────────────────────────────────────────────────── %>
 <section class="action-group" id="action-group-proxy">
   <div class="action-group-head">

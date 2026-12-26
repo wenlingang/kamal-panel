@@ -1,0 +1,22 @@
+zh-CN:
+  audit:
+    actions:
+      run_alias: 运行一次性命令
+  aliases:
+    flash:
+      version_unknown: 还不知道线上在跑哪个版本（或运行状态已过期），一次性命令要在线上版本的镜像里跑，等面板采集到最新运行状态后再试。
+    panel:
+      title: 一次性命令
+      explain: '来自 deploy.yml 的 aliases，由管理员定义；在线上正在运行的版本里执行，输出和结果都记入审计。只支持不需要终端的 app exec 和 accessory exec。'
+      none_html: 'deploy.yml 里没有定义 aliases。管理员可以在配置里加上，例如 <code>migrate: app exec --reuse "bin/rails db:migrate"</code>，这里就会出现运行按钮。'
+      name: 名称
+      command: 命令
+      hosts: 主机
+      run: 运行
+      confirm: "在 %{hosts} 上用版本 %{version} 运行「%{name}」？\n\nkamal %{command}"
+      version_unknown: 还不知道线上在跑哪个版本，暂时不能运行。
+      refused:
+        shadowed: 和 Kamal 自带的命令同名（或是它的前缀），kamal 会执行自带命令而不是这个 alias。
+        not_exec: 只能运行 app exec 或 accessory exec；部署、重启这类操作请用上面对应的按钮。
+        unknown_accessory: 指向的 accessory 不在这个应用的配置里。
+        interactive_or_retarget: 带了 -i（需要终端）、-c、-d（改用别的配置）或 --（面板追加的参数会失效），面板不能运行。
