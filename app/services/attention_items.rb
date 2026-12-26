@@ -128,6 +128,12 @@ class AttentionItems
         setup << item("panel_update:#{version}", :notice, "panel_update", nil, PanelUpdates.release_url(version), version:)
       end
 
+      panel_backup = PanelBackup.recent_first.where.not(state: "running").first if InstanceSetting.current.panel_backup_enabled?
+      if panel_backup&.failed?
+        setup.unshift(item("panel_backup", :warning, "panel_backup_failing", panel_backup.finished_at,
+                           "#{routes.backup_destinations_path}#panel-backup"))
+      end
+
       destinations + channels + setup
     end
 end

@@ -158,7 +158,7 @@ zh-CN:
       scope: 范围
       channels: 通知渠道
       state: 状态
-      last_error: 上次读日志失败（%{time}）：
+      last_error_html: 上次读日志失败（%{time}）：
       no_channels: 不通知（只记录）
       disabled: 已停用
       firing: "%{count} 个触发中"
@@ -214,8 +214,8 @@ zh-CN:
       last_delivery: 最近投递
       disabled: 已停用
       unused: 未使用
-      failed_at: "%{time} 失败"
-      delivered_at: "%{time} 成功"
+      failed_at_html: "%{time} 失败"
+      delivered_at_html: "%{time} 成功"
       never: 还没发过
       test: 发送测试
       delete: 删除
@@ -262,7 +262,7 @@ zh-CN:
       silence: 静默这个应用
       silenced: 这个应用的告警处于静默中，不会发送通知。
       silenced_all: 所有应用的告警处于静默中，不会发送通知。
-      silenced_until: 到 %{time} 结束。
+      silenced_until_html: 到 %{time} 结束。
       silences: 静默列表
 
   overviews:

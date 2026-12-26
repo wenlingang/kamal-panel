@@ -2,7 +2,7 @@
 # from the bucket to the browser and the panel never streams it. A dump is the whole database, so
 # only people who may act on the app get one, and each download is audited.
 class BackupRunsController < ApplicationController
-  DOWNLOAD_LINK_TTL = 5.minutes
+  include BackupDownload
 
   def download
     managed_app = ManagedApp.find(params[:managed_app_id])
@@ -12,8 +12,9 @@ class BackupRunsController < ApplicationController
     return redirect_to(managed_app_path(managed_app, tab: "backups"), alert: t("flash.backup_run.gone")) unless run.downloadable?
 
     AuditLog.record_access!(user: Current.user, action_name: "backup.download", managed_app:, detail: run.object_key)
-    url = run.backup_plan.backup_destination.storage.presigned_url(run.object_key, expires_in: DOWNLOAD_LINK_TTL.to_i)
-    redirect_to url, allow_other_host: true
+    return if send_backup(run.backup_plan.backup_destination, run.object_key)
+
+    redirect_to managed_app_path(managed_app, tab: "backups"), alert: t("flash.backup_run.gone")
   end
 
   private

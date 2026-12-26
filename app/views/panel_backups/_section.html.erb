@@ -1,0 +1,109 @@
+<%# locals: setting, backups, destinations. The panel's own database: where it goes, recent copies,
+    and how to restore one. Admin only, like the rest of this page. %>
+<section class="section" id="panel-backup">
+  <div class="section-head">
+    <h2><%= t("panel_backups.section.title") %></h2>
+    <% if setting.panel_backup_enabled? %>
+      <%= button_to panel_backups_path, method: :post, class: "btn" do %>
+        <%= icon_tag("archive", size: :sm) %><span><%= t("panel_backups.section.run_now") %></span>
+      <% end %>
+    <% end %>
+  </div>
+  <p class="page-sub"><%= t("panel_backups.section.subtitle") %></p>
+
+  <div class="panel">
+    <% if destinations.empty? %>
+      <p class="empty-hint"><%= t("panel_backups.section.no_destination") %></p>
+    <% else %>
+      <%= form_with model: setting, url: panel_backup_settings_path, method: :patch, scope: :instance_setting do |form| %>
+        <div class="form-row">
+          <div>
+            <%= form.label :panel_backup_destination_id, t("panel_backups.section.destination") %>
+            <%= form.select :panel_backup_destination_id, destinations.map { |d| [ "#{d.name} · #{d.location}", d.id ] },
+                            include_blank: t("panel_backups.section.off") %>
+            <p class="hint"><%= t("panel_backups.section.destination_hint") %></p>
+          </div>
+          <div>
+            <%= form.label :panel_backup_keep, t("panel_backups.section.keep") %>
+            <%= form.number_field :panel_backup_keep, min: 1, max: 90, step: 1 %>
+            <p class="hint"><%= t("panel_backups.section.keep_hint") %></p>
+          </div>
+        </div>
+        <div class="form-actions">
+          <%= form.submit t("panel_backups.section.save"), class: "btn" %>
+        </div>
+      <% end %>
+    <% end %>
+  </div>
+
+  <% if (last = backups.find { |backup| !backup.running? }) && last.failed? %>
+    <div class="callout callout-warn backup-failure">
+      <p><strong><%= t("panel_backups.section.last_failed_html", time: timestamp(last.finished_at)) %></strong></p>
+      <pre class="backup-error"><%= last.error %></pre>
+    </div>
+  <% end %>
+
+  <% if backups.any? %>
+    <div class="panel panel-flush">
+      <table>
+        <thead>
+          <tr>
+            <th><%= t("backup_plans.tab.started") %></th>
+            <th><%= t("backup_plans.tab.result") %></th>
+            <th><%= t("backup_plans.tab.size") %></th>
+            <th><%= t("panel_backups.section.destination") %></th>
+            <th><%= t("backup_plans.tab.by") %></th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% backups.each do |backup| %>
+            <tr>
+              <td><%= timestamp(backup.started_at) %></td>
+              <td>
+                <% if backup.succeeded? %>
+                  <span class="result-success"><%= t("backup_plans.states.succeeded") %></span>
+                <% elsif backup.failed? %>
+                  <strong class="result-failure"><%= t("backup_plans.states.failed") %></strong>
+                <% else %>
+                  <span><%= icon_tag("loader-circle", size: :sm, css: "spin") %> <%= t("backup_plans.states.running") %></span>
+                <% end %>
+              </td>
+              <td><%= backup.size_bytes ? number_to_human_size(backup.size_bytes) : placeholder("—") %></td>
+              <td><%= backup.backup_destination.name %></td>
+              <td><%= backup.user&.display_name || t("backup_plans.tab.scheduled") %></td>
+              <td>
+                <div class="row-actions">
+                  <% if backup.downloadable? %>
+                    <%= link_to download_panel_backup_path(backup), class: "btn-quiet", data: { turbo: false } do %>
+                      <%= icon_tag("download", size: :sm) %><span><%= t("backup_plans.tab.download") %></span>
+                    <% end %>
+                  <% elsif backup.pruned_at %>
+                    <span class="hint"><%= t("backup_plans.tab.pruned") %></span>
+                  <% end %>
+                </div>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% end %>
+
+  <% if setting.panel_backup_enabled? || backups.any? %>
+    <details class="panel restore-help">
+      <summary><%= t("panel_backups.section.restore_title") %></summary>
+      <ol>
+        <li><%= t("panel_backups.section.restore_stop") %></li>
+        <li><%= t("panel_backups.section.restore_replace") %>
+          <pre class="mono">gunzip -c &lt;backup&gt;.sqlite3.gz &gt; storage/production.sqlite3
+rm -f storage/production.sqlite3-wal storage/production.sqlite3-shm</pre></li>
+        <li><%= t("panel_backups.section.restore_keys") %></li>
+        <li><%= t("panel_backups.section.restore_start") %></li>
+      </ol>
+      <% if panel_secrets_in_volume? %>
+        <p class="callout callout-warn"><%= t("panel_backups.section.keys_in_volume") %></p>
+      <% end %>
+    </details>
+  <% end %>
+</section>

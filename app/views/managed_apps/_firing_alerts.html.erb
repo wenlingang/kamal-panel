@@ -8,7 +8,7 @@
     <p class="callout silence-note">
       <%= icon_tag("bell", size: :sm) %>
       <%= silence.global? ? t("managed_apps.firing_alerts.silenced_all") : t("managed_apps.firing_alerts.silenced") %>
-      <%= silence.ends_at ? t("managed_apps.firing_alerts.silenced_until", time: timestamp(silence.ends_at)) : "" %>
+      <%= silence.ends_at ? t("managed_apps.firing_alerts.silenced_until_html", time: timestamp(silence.ends_at)) : "" %>
       <%= link_to t("managed_apps.firing_alerts.silences"), alert_silences_path %>
     </p>
   <% end %>

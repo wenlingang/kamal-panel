@@ -36,6 +36,10 @@ production: &default
   schedule_backups:
     class: ScheduleBackupsJob
     schedule: every 5 minutes
+  # The panel's own database to the backup destination picked in Settings → backup storage (off until then).
+  panel_backup:
+    class: PanelBackupJob
+    schedule: every day at 2:47am
   # The certificates of the apps' HTTPS domains, for cert_expiring rules.
   check_certificates:
     class: CheckCertificatesJob

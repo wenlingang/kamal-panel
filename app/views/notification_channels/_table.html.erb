@@ -26,10 +26,10 @@
           <td><%= joined_list(channel.alert_rules.map(&:name), empty: placeholder(t("notification_channels.table.unused"))) %></td>
           <td>
             <% if channel.last_error_at && (channel.last_delivered_at.nil? || channel.last_error_at > channel.last_delivered_at) %>
-              <strong class="result-failure"><%= t("notification_channels.table.failed_at", time: timestamp(channel.last_error_at)) %></strong>
+              <strong class="result-failure"><%= t("notification_channels.table.failed_at_html", time: timestamp(channel.last_error_at)) %></strong>
               <% if manage %><p class="hint mono"><%= channel.last_error %></p><% end %>
             <% elsif channel.last_delivered_at %>
-              <%= t("notification_channels.table.delivered_at", time: timestamp(channel.last_delivered_at)) %>
+              <%= t("notification_channels.table.delivered_at_html", time: timestamp(channel.last_delivered_at)) %>
             <% else %>
               <%= placeholder(t("notification_channels.table.never")) %>
             <% end %>

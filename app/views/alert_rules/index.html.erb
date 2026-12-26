@@ -27,7 +27,7 @@
                 <p class="hint"><%= alert_rule_summary(rule) %></p>
                 <% if rule.log_keyword? && rule.last_error.present? %>
                   <p class="hint result-failure">
-                    <%= t(".last_error", time: timestamp(rule.last_error_at)) %>
+                    <%= t(".last_error_html", time: timestamp(rule.last_error_at)) %>
                     <span class="mono"><%= rule.last_error %></span>
                   </p>
                 <% end %>

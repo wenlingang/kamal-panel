@@ -31,4 +31,19 @@ class AttentionItemsTest < ActiveSupport::TestCase
     ops = User.create!(email_address: "ops@example.com", password: "secret123456", role: "ops")
     assert_not_includes AttentionItems.new(ops).items.map(&:key), "no_alert_rules"
   end
+
+  test "a failed panel backup is flagged for admins while panel backups are on" do
+    destination = BackupDestination.create!(name: "s3", endpoint: "https://s3.example.com", bucket: "backups",
+                                            access_key_id: "key", secret_access_key: "secret")
+    PanelBackup.create!(backup_destination: destination, state: "failed", error: "HTTP 403",
+                        started_at: 1.hour.ago, finished_at: 1.hour.ago)
+    assert_not_includes AttentionItems.new(@admin).items.map(&:key), "panel_backup", "off: no nagging"
+
+    InstanceSetting.current.update!(panel_backup_destination: destination)
+    assert_includes AttentionItems.new(@admin).items.map(&:key), "panel_backup"
+
+    PanelBackup.create!(backup_destination: destination, state: "succeeded", object_key: "k",
+                        started_at: 1.minute.ago, finished_at: 1.minute.ago)
+    assert_not_includes AttentionItems.new(@admin).items.map(&:key), "panel_backup"
+  end
 end

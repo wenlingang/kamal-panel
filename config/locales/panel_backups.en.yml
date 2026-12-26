@@ -1,0 +1,49 @@
+en:
+  panel_backups:
+    section:
+      title: Panel backup
+      subtitle: Every day at 2:47 a.m. the panel copies its own database (users, app settings, .kamal/secrets, hooks, SSH keys, audit log, alert rules) to the storage picked below, so a dead disk or a deleted volume can be recovered from.
+      no_destination: Add a backup storage above to turn on panel backups.
+      destination: Store in
+      destination_hint: Pick "Don't back up" to turn it off. Copies go under prefix/kamal-panel/.
+      "off": Don't back up
+      keep: Copies to keep
+      keep_hint: Older copies are deleted from the storage (1–90).
+      save: Save
+      run_now: Back up now
+      used_by: Panel backup
+      last_failed_html: "The panel backup at %{time} failed"
+      restore_title: How to restore from a backup
+      restore_stop: Stop the panel container (keep the volume).
+      restore_replace: "Download a copy and replace the database in the volume's storage directory, removing the old WAL files:"
+      restore_keys: Secrets, SSH keys and passwords in the copy are encrypted with the panel's encryption keys (AR_ENCRYPTION_*), which are not in the backup. Start with the original keys, or that data can't be read.
+      restore_start: Start the panel with the original keys, sign in, and check the apps and credentials.
+      keys_in_volume: This panel's encryption keys were generated on first start and live in the volume at storage/panel_secrets.yml; they are not uploaded with the backup. Losing the volume loses them too, so keep a copy of that file somewhere else (or move its values into environment variables).
+    create:
+      started: The panel database backup has started; refresh in a moment for the result.
+      not_enabled: Panel backups are not turned on.
+      already_running: A panel backup is already running; try again when it finishes.
+    runner:
+      interrupted: The panel restarted during the backup; it did not finish.
+
+  panel_backup_settings:
+    update:
+      enabled: Panel backups are on; they run every day at 2:47 a.m.
+      disabled: Panel backups are off. Copies already stored are kept.
+
+  activerecord:
+    attributes:
+      instance_setting:
+        panel_backup_keep: Copies to keep
+        panel_backup_destination: Backup storage
+
+  attention:
+    items:
+      panel_backup_failing: The last panel backup failed
+
+  audit:
+    actions:
+      panel_backup:
+        configure: Configure panel backup
+        run: Back up panel now
+        download: Download panel backup

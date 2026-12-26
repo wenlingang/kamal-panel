@@ -17,6 +17,8 @@ class AuthorizationCoverageTest < ActiveSupport::TestCase
     "NotificationChannelsController" => %w[index new create edit update destroy test_delivery],
     # index is not here on purpose: everyone signed in reads the rules (AlertsController too).
     "AlertRulesController" => %w[new create edit update destroy],
+    "PanelBackupSettingsController" => %w[update],
+    "PanelBackupsController" => %w[create download],
     "BackupDestinationsController" => %w[index new create edit update destroy check],
     # A deploy freeze stops everyone's releases: admin only, listing included.
     "DeployFreezesController" => %w[index new create destroy]

@@ -159,7 +159,7 @@ en:
       scope: Scope
       channels: Channels
       state: State
-      last_error: "Couldn't read logs last time (%{time}):"
+      last_error_html: "Couldn't read logs last time (%{time}):"
       no_channels: Not notified (recorded only)
       disabled: Disabled
       firing: "%{count} firing"
@@ -215,8 +215,8 @@ en:
       last_delivery: Last delivery
       disabled: Disabled
       unused: Unused
-      failed_at: Failed %{time}
-      delivered_at: Delivered %{time}
+      failed_at_html: Failed %{time}
+      delivered_at_html: Delivered %{time}
       never: Never sent
       test: Send test
       delete: Delete
@@ -263,7 +263,7 @@ en:
       silence: Silence this app
       silenced: Alerts for this app are silenced; nobody is notified.
       silenced_all: Alerts for every app are silenced; nobody is notified.
-      silenced_until: Until %{time}.
+      silenced_until_html: Until %{time}.
       silences: Silences
 
   overviews:
