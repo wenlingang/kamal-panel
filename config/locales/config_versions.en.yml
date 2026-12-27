@@ -1,0 +1,57 @@
+# Config history (ConfigVersion): app history tab, version page, restore.
+en:
+  audit:
+    actions:
+      app:
+        config_restore: Restore config version
+    details:
+      app:
+        config_restored: "restored config version #%{number}"
+  config_versions:
+    sources:
+      initial: Earliest recorded version
+      edit: Edit
+      git: Applied from the repository before a deploy
+      restore: "Restored from #%{number}"
+    fields:
+      destination_config_yaml: destination file
+    flash:
+      restored: "Restored config version #%{number}. It takes effect from the next deploy."
+      already_current: "The current config already matches version #%{number}."
+      invalid: "Could not restore: %{reason}"
+    history:
+      title: Config history
+      from_git: This app applies the repository's config on deploy; see the Git history for changes made there. This records the copy stored in the panel.
+      empty: Nothing recorded yet. Every change to deploy.yml, the destination, hooks or .kamal/secrets is recorded from now on.
+      number: Version
+      time: Time
+      user: Changed by
+      changes: Changes
+      open: View
+      kept: The latest %{count} versions of each app are kept.
+    show:
+      back: Back to %{name} history
+      title: "Config version #%{number}"
+      time: Saved
+      user: Changed by
+      source: Source
+      compared_with: Compared with
+      first: This is the earliest recorded version
+      current: Same as the current config
+      restore: Restore this version
+      restore_confirm: "Restore deploy.yml, the destination and hooks to version #%{number}? .kamal/secrets stays as it is. Takes effect from the next deploy."
+      restore_hint: Restoring puts back this version's deploy.yml, destination and its file, and hooks, and records a new version. Secret values are not kept, so .kamal/secrets is not restored.
+      restore_from_git: This app applies the repository's config on deploy, so the next deploy replaces what you restore with the repository's copy.
+      unchanged: This version did not change deploy.yml.
+      full_file: Show this version's full deploy.yml
+      destination: destination
+      destination_changed: "Changed from %{from} to %{to}"
+      destination_file: destination file
+      none: (none)
+      hooks_unchanged: This version did not change hooks.
+      hooks_hint: Hook bodies are write-only, so only script names are listed.
+      secrets_unchanged: This version did not change .kamal/secrets.
+      secrets_hint: History keeps only names and a digest of each value, never the value, so it shows which secret changed but cannot restore it.
+      added: Added
+      changed: Changed
+      removed: Removed

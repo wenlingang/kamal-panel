@@ -1,0 +1,12 @@
+<%# locals: changes ({ added:, removed:, changed: } name lists), none (text when all are empty) %>
+<% if changes.values.all?(&:empty?) %>
+  <p class="hint"><%= none %></p>
+<% else %>
+  <ul class="name-changes">
+    <% %i[added changed removed].each do |kind| %>
+      <% next if changes[kind].empty? %>
+      <li><span class="<%= { added: "diff-add", removed: "diff-del", changed: "" }[kind] %>"><%= t("config_versions.show.#{kind}") %></span>
+        <span class="mono"><%= changes[kind].join(", ") %></span></li>
+    <% end %>
+  </ul>
+<% end %>

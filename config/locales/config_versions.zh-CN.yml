@@ -1,0 +1,57 @@
+# Config history (ConfigVersion): app history tab, version page, restore.
+zh-CN:
+  audit:
+    actions:
+      app:
+        config_restore: 恢复配置版本
+    details:
+      app:
+        config_restored: 恢复到配置版本 #%{number}
+  config_versions:
+    sources:
+      initial: 最早记录的版本
+      edit: 编辑
+      git: 部署前从仓库应用
+      restore: "恢复自 #%{number}"
+    fields:
+      destination_config_yaml: destination 配置文件
+    flash:
+      restored: "已恢复到配置版本 #%{number}，下一次部署起生效。"
+      already_current: "当前配置和版本 #%{number} 相同，不用恢复。"
+      invalid: 恢复失败：%{reason}
+    history:
+      title: 配置历史
+      from_git: 这个应用部署时会应用仓库里的配置，仓库里的改动请看 Git 历史；这里记录的是面板里存的那份。
+      empty: 还没有记录。之后每次修改 deploy.yml、destination、hooks 或 .kamal/secrets 都会记一版。
+      number: 版本
+      time: 时间
+      user: 修改人
+      changes: 改动
+      open: 查看
+      kept: 每个应用保留最近 %{count} 个版本。
+    show:
+      back: 返回 %{name} 的历史
+      title: "配置版本 #%{number}"
+      time: 保存时间
+      user: 修改人
+      source: 来源
+      compared_with: 对比
+      first: 这是最早记录的版本
+      current: 和当前配置相同
+      restore: 恢复到这个版本
+      restore_confirm: "把 deploy.yml、destination 和 hooks 恢复到版本 #%{number}？.kamal/secrets 不变，下一次部署起生效。"
+      restore_hint: 恢复会把 deploy.yml、destination 和它的配置文件、hooks 换成这个版本的内容，并记一个新版本；.kamal/secrets 的值没有保存，不会恢复。
+      restore_from_git: 这个应用部署时会应用仓库里的配置，恢复的内容会在下一次部署时被仓库里的配置替换。
+      unchanged: 这个版本没有改 deploy.yml。
+      full_file: 查看这个版本完整的 deploy.yml
+      destination: destination
+      destination_changed: 从 %{from} 改成 %{to}
+      destination_file: destination 配置文件
+      none: （无）
+      hooks_unchanged: 这个版本没有改 hooks。
+      hooks_hint: hooks 的内容只写不读，这里只列出脚本名。
+      secrets_unchanged: 这个版本没有改 .kamal/secrets。
+      secrets_hint: 历史里只记变量名和值的摘要，不保存值，所以能看出哪个变量变了，但不能恢复。
+      added: 新增
+      changed: 修改
+      removed: 删除

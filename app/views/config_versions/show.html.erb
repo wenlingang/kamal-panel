@@ -1,0 +1,85 @@
+<% previous = @comparison.previous %>
+<% hooks = @comparison.hooks %>
+<% secrets = @comparison.secrets %>
+<% can_restore = policy_for(@managed_app).configure? %>
+<% current = @version.matches_current?(@managed_app) %>
+
+<%= breadcrumb(t(".back", name: @managed_app.name), managed_app_path(@managed_app, tab: "history", anchor: "config-history")) %>
+
+<div class="page-head">
+  <div class="page-title">
+    <h1><%= t(".title", number: @version.number) %></h1>
+    <dl class="head-facts">
+      <div><dt><%= t(".time") %></dt><dd><%= timestamp(@version.created_at) %></dd></div>
+      <div><dt><%= t(".user") %></dt><dd><%= @version.user&.display_name || "—" %></dd></div>
+      <div><dt><%= t(".source") %></dt><dd><%= config_version_source(@version) %></dd></div>
+      <div><dt><%= t(".compared_with") %></dt><dd><%= previous ? link_to("##{previous.number}", managed_app_config_version_path(@managed_app, previous.number)) : t(".first") %></dd></div>
+    </dl>
+  </div>
+  <div class="head-actions">
+    <% if current %>
+      <span class="badge"><%= t(".current") %></span>
+    <% elsif can_restore %>
+      <%= button_to restore_managed_app_config_version_path(@managed_app, @version.number), method: :post, class: "btn",
+                    form: { data: { turbo_confirm: t(".restore_confirm", number: @version.number) } } do %>
+        <%= icon_tag("rotate-ccw", size: :sm) %><span><%= t(".restore") %></span>
+      <% end %>
+    <% end %>
+  </div>
+</div>
+
+<% if !current && can_restore %>
+  <p class="callout"><%= icon_tag("info", size: :sm) %> <%= t(".restore_hint") %><% if @managed_app.config_from_git? %> <%= t(".restore_from_git") %><% end %></p>
+<% end %>
+
+<section class="section">
+  <h2>deploy.yml</h2>
+  <div class="panel">
+    <% lines = @comparison.config_yaml_lines %>
+    <% if lines.empty? %>
+      <p class="hint"><%= t(".unchanged") %></p>
+    <% else %>
+      <pre class="diff"><% lines.each do |line| %><span class="<%= { "+" => "diff-add", "-" => "diff-del", "@" => "diff-hunk" }[line[0]] %>"><%= line %></span>
+<% end %></pre>
+    <% end %>
+    <details class="config-version-full">
+      <summary><%= t(".full_file") %></summary>
+      <pre><code><%= @version.config_yaml %></code></pre>
+    </details>
+  </div>
+</section>
+
+<% if @comparison.destination_changed? || @version.destination.present? %>
+  <section class="section">
+    <h2><%= t(".destination") %></h2>
+    <div class="panel">
+      <% if @comparison.destination_changed? && previous %>
+        <p><%= t(".destination_changed", from: previous.destination.presence || t(".none"), to: @version.destination.presence || t(".none")) %></p>
+      <% else %>
+        <p class="mono"><%= @version.destination %></p>
+      <% end %>
+      <% dest_lines = @comparison.destination_config_lines %>
+      <% if dest_lines.any? %>
+        <p class="hint"><%= t(".destination_file") %></p>
+        <pre class="diff"><% dest_lines.each do |line| %><span class="<%= { "+" => "diff-add", "-" => "diff-del", "@" => "diff-hunk" }[line[0]] %>"><%= line %></span>
+<% end %></pre>
+      <% end %>
+    </div>
+  </section>
+<% end %>
+
+<section class="section">
+  <h2>hooks</h2>
+  <div class="panel">
+    <%= render "config_versions/name_changes", changes: hooks, none: t(".hooks_unchanged") %>
+    <p class="hint"><%= t(".hooks_hint") %></p>
+  </div>
+</section>
+
+<section class="section">
+  <h2>.kamal/secrets</h2>
+  <div class="panel">
+    <%= render "config_versions/name_changes", changes: secrets, none: t(".secrets_unchanged") %>
+    <p class="hint"><%= t(".secrets_hint") %></p>
+  </div>
+</section>

@@ -30,6 +30,8 @@ class RepoConfigAdoption
     return I18n.t("git_config.flash.not_on_default_branch") if restricted? && !on_default_branch?(ref)
 
     changed = diff.files.reject { |file| file.status == :same }.map(&:path)
+    managed_app.config_version_source = "git"
+    managed_app.config_version_user = user
     if managed_app.update(config_yaml: diff.repo_config_yaml, destination_config_yaml: diff.repo_destination_config_yaml)
       AuditLog.record_access!(user:, action_name: "app.update", managed_app:,
                               detail_key: "app.config_from_git",
@@ -37,6 +39,7 @@ class RepoConfigAdoption
       nil
     else
       reason = managed_app.errors.full_messages.to_sentence
+      managed_app.config_version_source = managed_app.config_version_user = nil
       managed_app.reload
       I18n.t("git_config.flash.invalid", reason:)
     end
