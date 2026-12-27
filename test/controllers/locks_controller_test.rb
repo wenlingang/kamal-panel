@@ -58,4 +58,48 @@ class LocksControllerTest < ActionDispatch::IntegrationTest
     assert_select ".lock-held input[name=name][value=force_unlock]"
     assert_select ".lock-held fieldset[disabled]", count: 0
   end
+
+  # Runnable aliases get a Run button; the others stay listed, disabled, with the reason on screen.
+  test "one-off commands list every alias, runnable or not" do
+    @managed_app.update!(config_yaml: file_fixture("alias_deploy.yml").read)
+    give_ssh_key
+    sign_in_as users(:two)
+
+    with_lock_status({ locked: false, details: nil, error: nil }) do
+      get managed_app_lock_path(@managed_app)
+    end
+
+    assert_select "#action-group-aliases tr#alias-migrate button:not([disabled])", text: I18n.t("aliases.panel.run")
+    assert_select "#action-group-aliases tr#alias-migrate form[data-turbo-confirm*=?]", "bin/rails db:migrate"
+    assert_select "#action-group-aliases tr#alias-psql button:not([disabled])"
+    assert_select "#action-group-aliases tr#alias-console button[disabled]"
+    assert_select "#action-group-aliases tr#alias-rem .action-unavailable", text: I18n.t("aliases.panel.refused.shadowed")
+    assert_select "#action-group-aliases tr#alias-ship .action-unavailable", text: I18n.t("aliases.panel.refused.not_exec")
+  end
+
+  test "one-off commands are disabled while the running version is stale" do
+    @managed_app.update!(config_yaml: file_fixture("alias_deploy.yml").read)
+    Observation.where(managed_app: @managed_app).update_all(observed_at: 2.days.ago)
+    give_ssh_key
+    sign_in_as users(:two)
+
+    with_lock_status({ locked: false, details: nil, error: nil }) do
+      get managed_app_lock_path(@managed_app)
+    end
+
+    assert_select "#action-group-aliases tr#alias-migrate button[disabled]"
+    assert_select "#action-group-aliases .action-unavailable", text: I18n.t("aliases.panel.version_unknown")
+  end
+
+  test "an app without aliases says how to add one" do
+    give_ssh_key
+    sign_in_as users(:two)
+
+    with_lock_status({ locked: false, details: nil, error: nil }) do
+      get managed_app_lock_path(@managed_app)
+    end
+
+    assert_select "#action-group-aliases code", text: 'migrate: app exec --reuse "bin/rails db:migrate"'
+    assert_select "#action-group-aliases table", count: 0
+  end
 end

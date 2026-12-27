@@ -1,0 +1,22 @@
+en:
+  audit:
+    actions:
+      run_alias: Run one-off command
+  aliases:
+    flash:
+      version_unknown: The panel doesn't know which version is running (or its status is stale). One-off commands run in the running version's image; try again once the panel has read the app's status.
+    panel:
+      title: One-off commands
+      explain: 'The aliases in deploy.yml, defined by an admin. They run in the version that is live now, and their output and result are audited. Only app exec and accessory exec that need no terminal are supported.'
+      none_html: 'deploy.yml defines no aliases. An admin can add one to the config, e.g. <code>migrate: app exec --reuse "bin/rails db:migrate"</code>, and a Run button appears here.'
+      name: Name
+      command: Command
+      hosts: Hosts
+      run: Run
+      confirm: "Run \"%{name}\" on %{hosts} with version %{version}?\n\nkamal %{command}"
+      version_unknown: The panel doesn't know which version is running yet, so this can't run for now.
+      refused:
+        shadowed: Shares its name with a built-in Kamal command (or is a prefix of one), so kamal runs the built-in instead of this alias.
+        not_exec: Only app exec or accessory exec can run here; for deploys, restarts and the like, use the buttons above.
+        unknown_accessory: Points at an accessory this app's config doesn't declare.
+        interactive_or_retarget: Uses -i (needs a terminal), -c/-d (switches to another config) or -- (drops the options the panel appends), which the panel can't run.

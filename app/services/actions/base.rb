@@ -28,7 +28,8 @@ module Actions
         "server_bootstrap"  => Actions::ServerBootstrap,
         "prune"             => Actions::Prune,
         "force_unlock"      => Actions::ForceUnlock,
-        "logs"              => Actions::Logs
+        "logs"              => Actions::Logs,
+        "run_alias"         => Actions::RunAlias
       }
     end
 
@@ -55,7 +56,7 @@ module Actions
     # DeployEvent (source "panel") next to the hook-reported and inferred ones.
     def self.records_deploy_event? = false
 
-    # What a target names for this action: nil (takes none), :host or :accessory.
+    # What a target names for this action: nil (takes none), :host, :accessory or :alias.
     def self.target_kind = nil
     def self.requires_target? = false
 
@@ -106,6 +107,7 @@ module Actions
       case self.class.target_kind
       when :host      then managed_app.parsed_config.app_hosts
       when :accessory then managed_app.parsed_config.accessory_names
+      when :alias     then managed_app.parsed_config.runnable_alias_names
       else []
       end
     end

@@ -99,6 +99,15 @@ begin
       { name: accessory.name.to_s, hosts: accessory.hosts, image: accessory.image,
         container_name: accessory.service_name }
     },
+    # aliases: the raw command string of each alias, and whether `kamal <name>` would even reach it.
+    # Thor dispatches a built-in command first, and also any built-in a name is a unique prefix of
+    # (`kamal rem` runs `remove`), so such an alias never runs; shadowed tells the parent that,
+    # computed here where Kamal's own CLI is loaded.
+    aliases: config.aliases.values.map { |entry|
+      name = entry.name.to_s
+      { name: name, command: entry.command.to_s,
+        shadowed: Kamal::Cli::Main.all_commands.merge(Kamal::Cli::Main.map).keys.any? { |cmd| cmd.to_s.start_with?(name) } }
+    },
     registry_password_env: registry_password_env(config),
     registry_username: registry_username(config),
     # Hand over only the raw string from the ssh: section; never construct objects such as
