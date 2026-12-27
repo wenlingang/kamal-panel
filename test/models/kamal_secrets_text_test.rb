@@ -69,4 +69,21 @@ class KamalSecretsTextTest < ActiveSupport::TestCase
     assert_equal [ [ :invalid_name, "bad-name" ] ], result.errors
     assert_equal "A=1", result.text
   end
+
+  test "a value ending in a backslash is refused instead of swallowing the next variable" do
+    result = KamalSecretsText.new("A='old'\nB='#tag'\n").apply(set: { "A" => "p\\" })
+
+    assert_equal [ [ :trailing_backslash, "A" ] ], result.errors
+    assert_equal "A='old'\nB='#tag'\n", result.text
+  end
+
+  test "half-filled new rows are errors; empty ones are skipped" do
+    result = KamalSecretsText.new("A=1").apply(add: [ [ "B", "" ], [ "", "x" ], [ "", "" ] ])
+
+    assert_equal [ [ :blank_value, "B" ], [ :blank_name, "" ] ], result.errors
+  end
+
+  test "keeps an export prefix when replacing" do
+    assert_equal "export A='2'\n", KamalSecretsText.new("export A=1\n").apply(set: { "A" => "2" }).text
+  end
 end

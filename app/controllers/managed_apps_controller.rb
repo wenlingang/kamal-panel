@@ -150,12 +150,8 @@ class ManagedAppsController < ApplicationController
       return @secret_edits = nil if update_params.key?(:kamal_secrets)
 
       raw = params.expect(secret_edits: [ set: {}, delete: [], add: [ [ :name, :value ] ] ])
-      set = raw[:set].to_h
-      Array(raw[:add]).each do |row|
-        name = row[:name].to_s.strip
-        set[name] = row[:value] if name.present?
-      end
-      @secret_edits = { set:, delete: Array(raw[:delete]) }
+      @secret_edits = { set: raw[:set].to_h, delete: Array(raw[:delete]),
+                        add: Array(raw[:add]).map { |row| [ row[:name], row[:value] ] } }
     end
 
     # Field names for the audit row; for .kamal/secrets also which variables were added (+),

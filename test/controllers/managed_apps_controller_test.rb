@@ -117,6 +117,20 @@ class ManagedAppsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "blog", app.name
   end
 
+  # After a failed save the table lists what is stored, not the edit that wasn't saved.
+  test "a failed save re-renders the saved variables and says the secret edits were not kept" do
+    app = editable_app(kamal_secrets: "A=1\nB=2")
+
+    patch managed_app_path(app), params: { managed_app: { name: "" },
+                                           secret_edits: { delete: [ "B" ], add: [ { name: "C", value: "3" } ] } }
+
+    assert_response :unprocessable_entity
+    assert_select "textarea[name='secret_edits[set][B]']", 1
+    assert_select "textarea[name='secret_edits[set][C]']", 0
+    assert_select ".hint-consequence", text: I18n.t("managed_apps.secret_variables.not_saved")
+    assert_equal "A=1\nB=2", app.reload.kamal_secrets
+  end
+
   test "a member's forged per-variable secret edits are ignored" do
     app = editable_app(kamal_secrets: "A=1")
     AppMembership.create!(user: users(:three), managed_app: app)

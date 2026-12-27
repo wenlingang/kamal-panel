@@ -75,14 +75,16 @@ class ManagedApp < ApplicationRecord
   attr_reader :kamal_secret_changes
 
   def kamal_secret_edits=(edits)
-    result = KamalSecretsText.new(kamal_secrets).apply(set: edits[:set] || {}, delete: edits[:delete] || [])
+    result = KamalSecretsText.new(kamal_secrets).apply(set: edits[:set] || {}, delete: edits[:delete] || [],
+                                                       add: edits[:add] || [])
     @kamal_secret_edit_errors = result.errors
     @kamal_secret_changes = result.to_h.slice(:added, :changed, :removed)
     self.kamal_secrets = result.text.presence if result.errors.empty?
   end
 
-  # Variable names in the saved .kamal/secrets (never values).
-  def kamal_secret_names = KamalSecretsText.new(kamal_secrets).names
+  # Variable names in the saved .kamal/secrets (never values). The stored text, not the assigned one:
+  # after a failed save the form must not list an unsaved edit as if it were kept.
+  def kamal_secret_names = KamalSecretsText.new(kamal_secrets_in_database).names
 
   # Names deploy.yml reads from .kamal/secrets that the saved text doesn't define; the registry
   # password env is left out when the panel writes it from a registry credential. Empty when
@@ -343,8 +345,8 @@ class ManagedApp < ApplicationRecord
     end
 
     def kamal_secret_edits_must_be_valid
-      Array(@kamal_secret_edit_errors).each do |_kind, name|
-        errors.add(:kamal_secrets, :invalid_secret_name, name: name)
+      Array(@kamal_secret_edit_errors).each do |kind, name|
+        errors.add(:kamal_secrets, :"secret_#{kind}", name: name)
       end
     end
 

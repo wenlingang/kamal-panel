@@ -49,43 +49,72 @@ class KamalSecretsText
     entries.map(&:first).uniq
   end
 
-  # set: { NAME => new value } (replaces every line of NAME, or appends it), delete: [NAME].
-  # Blank values in set mean "keep" and are ignored, so an untouched row changes nothing.
-  def apply(set: {}, delete: [])
+  # set: { NAME => new value } (replaces every line of NAME), delete: [NAME], add: [[name, value]]
+  # (new rows; an existing name is replaced). Blank values in set mean "keep" and are ignored, so an
+  # untouched row changes nothing; a half-filled add row is an error, not silently dropped.
+  def apply(set: {}, delete: [], add: [])
     errors = []
     set = set.to_h.transform_keys(&:to_s).reject { |_, value| value.to_s.empty? }
+    add.each do |name, value|
+      name = name.to_s.strip
+      next if name.empty? && value.to_s.empty?
+
+      if name.empty? then errors << [ :blank_name, "" ]
+      elsif value.to_s.empty? then errors << [ :blank_value, name ]
+      else set[name] = value.to_s
+      end
+    end
     delete = Array(delete).map(&:to_s).uniq - set.keys
     existing = names
 
-    set.each_key do |name|
+    set.each do |name, value|
       errors << [ :invalid_name, name ] unless existing.include?(name) || name.match?(NAME_FORMAT)
+      # Dotenv's pattern reads a backslash before the closing quote as an escaped quote, so the value
+      # would run on into the next variable's line.
+      errors << [ :trailing_backslash, name ] if value.end_with?("\\")
     end
-    return Result.new(text: @text, errors:, added: [], changed: [], removed: []) if errors.any?
+    return unchanged(errors) if errors.any?
 
     text = @text.dup
     removed = delete & existing
     # Right to left, so earlier offsets stay valid while later spans are cut out.
-    entries.reverse_each do |name, from, to|
+    entries.reverse_each do |name, from, to, export|
       if removed.include?(name)
         text[from...to] = ""
       elsif set.key?(name)
-        last = entries.select { |entry_name, _, _| entry_name == name }.last
-        replacement = from == last[1] ? "#{name}=#{self.class.encode(set[name].to_s)}" : nil
-        text[from...to] = replacement ? "#{replacement}\n" : ""
+        last = entries.select { |entry| entry[0] == name }.last
+        text[from...to] = from == last[1] ? "#{export}#{line_for(name, set[name])}\n" : ""
       end
     end
 
     added = set.keys - existing
     if added.any?
       text << "\n" unless text.empty? || text.end_with?("\n")
-      added.each { |name| text << "#{name}=#{self.class.encode(set[name].to_s)}\n" }
+      added.each { |name| text << "#{line_for(name, set[name])}\n" }
     end
+
+    # The rewritten text must read back as intended: the same names, each set line spanning exactly
+    # what was written. Anything else would hand Kamal a different file than the form showed.
+    check = self.class.new(text)
+    expected = (existing - removed) | added
+    written = set.all? { |name, value| check.last_lines(name).to_s.end_with?("#{line_for(name, value)}\n") }
+    return unchanged([ [ :unreadable, set.keys.join(", ") ] ]) unless check.names.sort == expected.sort && written
 
     Result.new(text:, errors:, added:, changed: set.keys & existing, removed:)
   end
 
+  # The lines of NAME's last definition, as written.
+  def last_lines(name)
+    _, from, to = entries.reverse.find { |entry| entry[0] == name }
+    @text[from...to] if from
+  end
+
   private
-    # [name, from, to]: from is the start of the key's first line, to is past its last line's
+    def line_for(name, value) = "#{name}=#{self.class.encode(value)}"
+
+    def unchanged(errors) = Result.new(text: @text, errors:, added: [], changed: [], removed: [])
+
+    # [name, from, to, export]: from is the start of the key's first line, to is past its last line's
     # newline, so cutting [from, to) removes the variable's lines and nothing else.
     def entries
       @entries ||= @text.to_enum(:scan, LINE).map do
@@ -95,7 +124,7 @@ class KamalSecretsText
         # Not match.end(0): the pattern's trailing \s* also swallows the blank lines that follow.
         newline = @text.index("\n", match.end(:value) || match.end(:separator))
         to = newline ? newline + 1 : @text.length
-        [ match[:key], from, to ]
+        [ match[:key], from, to, match[:export] ]
       end
     end
 end
