@@ -38,6 +38,15 @@ class ConfigVersionTest < ActiveSupport::TestCase
     assert_no_match(/uno|three/, stored)
   end
 
+  test "lines inside a quoted multi-line value are never taken for secret names" do
+    pem = "KEY=\"-----BEGIN KEY-----\nMIIBabc==\nOTHER=part\n-----END KEY-----\"\nB='x\ny=z'\nC=plain\n"
+    digests = ConfigVersion.secret_digests_for(pem)
+    assert_equal %w[B C KEY], digests.keys.sort
+    raw = ManagedApp.create!(name: "blog", config_yaml: @yaml, kamal_secrets: pem).config_versions.first
+    stored = ConfigVersion.connection.select_value("SELECT secret_digests FROM config_versions WHERE id = #{raw.id}")
+    assert_no_match(/KEY|MIIBabc/, stored) # digests are encrypted too
+  end
+
   test "hooks are stored encrypted" do
     app = ManagedApp.create!(name: "blog", config_yaml: @yaml)
     app.update!(kamal_hooks: { "pre-deploy" => "echo secret-token" }.to_json)

@@ -13,8 +13,8 @@ class ConfigVersion < ApplicationRecord
   # What a restore puts back. Secrets are not among them: their values were never stored.
   RESTORABLE = %w[config_yaml destination destination_config_yaml kamal_hooks].freeze
 
-  encrypts :kamal_hooks
   serialize :secret_digests, coder: JSON, type: Hash
+  encrypts :kamal_hooks, :secret_digests
   serialize :changed_fields, coder: JSON, type: Array
 
   validates :source, inclusion: { in: SOURCES }
@@ -50,17 +50,42 @@ class ConfigVersion < ApplicationRecord
       secret_digests: secret_digests_for(kamal_secrets) }
   end
 
-  # NAME=value lines of a dotenv file, the last assignment of a name winning (as dotenv does). The
-  # value is digested with a panel-held key so a database reader cannot guess it offline.
+  # NAME=value assignments of a dotenv file, the last one of a name winning (as dotenv does). A
+  # quoted value may span lines (a PEM key): its continuation lines are part of the value, never
+  # assignments of their own, or a key line ending in "==" would show up as a secret name. The value
+  # is digested with a panel-held key so a database reader cannot guess it offline. Nothing is
+  # evaluated: $(...) stays text.
   def self.secret_digests_for(text)
     key = Rails.application.key_generator.generate_key("kamal-panel/config-version-secret", 32)
-    text.to_s.each_line.with_object({}) do |line, digests|
-      match = line.match(/\A\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=(.*)\z/m)
+    lines = text.to_s.gsub("\r\n", "\n").lines
+    digests = {}
+    index = 0
+    while index < lines.size
+      match = lines[index].match(/\A\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)\z/m)
+      index += 1
       next unless match
 
-      digests[match[1]] = OpenSSL::HMAC.hexdigest("SHA256", key, match[2].strip)
+      value = match[2]
+      quote = value[0]
+      if quote == '"' || quote == "'"
+        until closed?(value[1..], quote) || index >= lines.size
+          value += lines[index]
+          index += 1
+        end
+      end
+      digests[match[1]] = OpenSSL::HMAC.hexdigest("SHA256", key, value.strip)
     end
+    digests
   end
+
+  # Whether a quoted value's closing quote is in `rest` (the text after the opening quote). Inside
+  # double quotes a backslash escapes the next character.
+  def self.closed?(rest, quote)
+    return rest.include?(quote) if quote == "'"
+
+    rest.gsub(/\\./m, "").include?('"')
+  end
+  private_class_method :closed?
 
   def previous = managed_app.config_versions.where(number: ...number).order(number: :desc).first
 
