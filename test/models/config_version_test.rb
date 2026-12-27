@@ -47,6 +47,24 @@ class ConfigVersionTest < ActiveSupport::TestCase
     assert_no_match(/KEY|MIIBabc/, stored) # digests are encrypted too
   end
 
+  test "an unquoted key pasted by mistake does not leak its lines as names" do
+    text = "KEY=-----BEGIN KEY-----\nAbC123==\nOTHER=part\n-----END KEY-----\nB=x\nPad==\n"
+    assert_equal %w[B KEY], ConfigVersion.secret_digests_for(text).keys.sort
+  end
+
+  test "a blank field submitted as an empty string or CRLF line endings are not a change" do
+    app = ManagedApp.create!(name: "blog", config_yaml: @yaml)
+    assert_no_difference -> { app.config_versions.count } do
+      app.update!(destination_config_yaml: "", config_yaml: @yaml.gsub("\n", "\r\n"))
+    end
+  end
+
+  test "the first version's diff is all additions" do
+    app = ManagedApp.create!(name: "blog", config_yaml: @yaml)
+    lines = app.config_versions.first.comparison(nil).config_yaml_lines
+    assert_equal [ "@@" ] + @yaml.lines(chomp: true).map { |line| "+#{line}" }, lines
+  end
+
   test "hooks are stored encrypted" do
     app = ManagedApp.create!(name: "blog", config_yaml: @yaml)
     app.update!(kamal_hooks: { "pre-deploy" => "echo secret-token" }.to_json)

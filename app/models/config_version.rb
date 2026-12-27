@@ -38,6 +38,20 @@ class ConfigVersion < ApplicationRecord
     end
   end
 
+  def self.normalize(value) = value.is_a?(String) ? value.gsub("\r\n", "\n").presence : value.presence
+
+  # Unified diff lines of two texts; a file that did not exist on one side is all additions or all
+  # removals, without the empty line GitConfigDiff would compare it as.
+  def self.diff_lines(before, after)
+    before = normalize(before)
+    after = normalize(after)
+    return [] if before == after
+    return [ "@@" ] + after.lines(chomp: true).map { |line| "+#{line}" } if before.nil?
+    return [ "@@" ] + before.lines(chomp: true).map { |line| "-#{line}" } if after.nil?
+
+    GitConfigDiff.unified(before, after)
+  end
+
   def self.snapshot(managed_app)
     attributes_for(config_yaml: managed_app.config_yaml, destination: managed_app.destination,
                    destination_config_yaml: managed_app.destination_config_yaml,
@@ -52,7 +66,9 @@ class ConfigVersion < ApplicationRecord
 
   # NAME=value assignments of a dotenv file, the last one of a name winning (as dotenv does). A
   # quoted value may span lines (a PEM key): its continuation lines are part of the value, never
-  # assignments of their own, or a key line ending in "==" would show up as a secret name. The value
+  # assignments of their own, or a key line ending in "==" would show up as a secret name. The same
+  # goes for an unquoted key pasted by mistake: lines up to its -----END are skipped, and so is any
+  # "name" followed by a second "=" (base64 padding). The value
   # is digested with a panel-held key so a database reader cannot guess it offline. Nothing is
   # evaluated: $(...) stays text.
   def self.secret_digests_for(text)
@@ -61,7 +77,7 @@ class ConfigVersion < ApplicationRecord
     digests = {}
     index = 0
     while index < lines.size
-      match = lines[index].match(/\A\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)\z/m)
+      match = lines[index].match(/\A\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=(?!=)\s*(.*)\z/m)
       index += 1
       next unless match
 
@@ -71,6 +87,12 @@ class ConfigVersion < ApplicationRecord
         until closed?(value[1..], quote) || index >= lines.size
           value += lines[index]
           index += 1
+        end
+      elsif value.include?("-----BEGIN") && !value.include?("-----END")
+        until index >= lines.size
+          value += lines[index]
+          index += 1
+          break if value.include?("-----END")
         end
       end
       digests[match[1]] = OpenSSL::HMAC.hexdigest("SHA256", key, value.strip)
@@ -114,11 +136,11 @@ class ConfigVersion < ApplicationRecord
 
     attr_reader :version, :previous
 
-    def config_yaml_lines = GitConfigDiff.unified(previous&.config_yaml, version.config_yaml)
+    def config_yaml_lines = ConfigVersion.diff_lines(previous&.config_yaml, version.config_yaml)
 
     def destination_changed? = previous&.destination != version.destination
 
-    def destination_config_lines = GitConfigDiff.unified(previous&.destination_config_yaml, version.destination_config_yaml)
+    def destination_config_lines = ConfigVersion.diff_lines(previous&.destination_config_yaml, version.destination_config_yaml)
 
     # Hook bodies are write-only in the panel (they can hold credentials), so only names are shown.
     def hooks

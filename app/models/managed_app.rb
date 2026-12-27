@@ -25,7 +25,7 @@ class ManagedApp < ApplicationRecord
 
   # Config history (ConfigVersion): who changed the panel-side config and how. Callers that are
   # not a plain edit say so before saving (RepoConfigAdoption: "git", a restore: "restore").
-  attr_accessor :config_version_source, :config_version_restored_from
+  attr_accessor :config_version_source, :config_version_restored_from, :config_version_user
   after_create :record_first_config_version
   after_update :record_config_version, if: -> { config_history_changes.any? }
 
@@ -270,19 +270,26 @@ class ManagedApp < ApplicationRecord
 
     # Keyed, not a bare SHA256: the digests sit in the database, and a plain hash of the secrets
     # would let anyone who can read it test guesses offline.
-    def config_history_changes = ConfigVersion::FIELDS.select { |field| saved_change_to_attribute?(field) }
+    # A blank textarea submits "" where the column held nil, and browsers send CRLF where Git gave
+    # LF: neither is a change worth a version.
+    def config_history_changes
+      ConfigVersion::FIELDS.select do |field|
+        saved_change_to_attribute?(field) &&
+          ConfigVersion.normalize(attribute_before_last_save(field)) != ConfigVersion.normalize(public_send(field))
+      end
+    end
 
     def record_first_config_version
-      ConfigVersion.record!(self, user: Current.user, source: "initial", changed: [])
+      ConfigVersion.record!(self, user: config_version_user || Current.user, source: "initial", changed: [])
     end
 
     def record_config_version
       baseline = ConfigVersion.attributes_for(**ConfigVersion::FIELDS.to_h { |field| [ field.to_sym, attribute_before_last_save(field) ] })
-      ConfigVersion.record!(self, user: Current.user, source: config_version_source || "edit",
+      ConfigVersion.record!(self, user: config_version_user || Current.user, source: config_version_source || "edit",
                                   changed: config_history_changes, baseline:,
                                   restored_from: config_version_restored_from)
     ensure
-      self.config_version_source = self.config_version_restored_from = nil
+      self.config_version_source = self.config_version_restored_from = self.config_version_user = nil
     end
 
     def config_hmac(parts)
