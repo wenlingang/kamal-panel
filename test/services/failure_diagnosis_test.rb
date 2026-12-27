@@ -11,6 +11,8 @@ class FailureDiagnosisTest < ActiveSupport::TestCase
       "ERROR (Errno::ECONNREFUSED): Connection refused - connect(2) for 10.0.0.1:22" => "ssh_unreachable",
       "Error response from daemon: Head https://ghcr.io/v2/acme/blog/manifests/abc: unauthorized" => "registry_auth",
       "Error response from daemon: manifest for ghcr.io/acme/blog:abc123 not found: manifest unknown" => "image_missing",
+      "docker stderr: Error response from daemon: failed to resolve reference \"ghcr.io/acme/blog:abc123\": ghcr.io/acme/blog:abc123: not found" => "image_missing",
+      "The app version 'abc123' is not available as a container (use 'kamal app containers' for available versions)" => "rollback_unavailable",
       "write /var/lib/docker/tmp: no space left on device" => "disk_full",
       "Bind for 0.0.0.0:5432 failed: port is already allocated" => "port_in_use",
       "bash: docker: command not found" => "docker_missing",

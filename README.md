@@ -133,6 +133,7 @@ bin/rails demo:seed                                       # optional: demo apps,
 bin/rails demo:refresh                                    # bring the demo back to "now" before a look
 docker compose -f docker-compose.test.yml up -d --build  # fake SSH hosts the tests run against
 bin/rails test:all                                        # foreground, single process
+bin/image_check                                           # builds the image and runs real Kamal actions inside it
 ```
 
 Why the suite must not run in parallel, and the rest of the setup: [Development](https://wenlingang.github.io/kamal-panel-site/docs/#development).

@@ -44,6 +44,9 @@ zh-CN:
     image_missing:
       cause: "镜像仓库里没有这个版本的镜像。"
       fix: "面板发布的是 CI 已经推送的版本。确认 CI 确实构建并推送了这个 tag，且 deploy.yml 里的镜像名和 CI 推送的一致。"
+    rollback_unavailable:
+      cause: "有主机上已经没有这个版本的容器，Kamal 没有执行回滚，线上版本没变。"
+      fix: "回滚只能切回主机上还留着的旧容器。要回到更早的版本，在「发布」页重新发布那个版本。"
     secret_missing:
       cause: "发布需要密钥 %{name}，但它没有设置。"
       fix: "在面板上的项目副本里，把它加到 .kamal/secrets（或对应 destination 的 secrets 文件），然后重新发布。"

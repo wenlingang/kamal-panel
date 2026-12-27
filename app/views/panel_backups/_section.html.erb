@@ -97,7 +97,8 @@
         <li><%= t("panel_backups.section.restore_stop") %></li>
         <li><%= t("panel_backups.section.restore_replace") %>
           <pre class="mono">gunzip -c &lt;backup&gt;.sqlite3.gz &gt; storage/production.sqlite3
-rm -f storage/production.sqlite3-wal storage/production.sqlite3-shm</pre></li>
+rm -f storage/production.sqlite3-wal storage/production.sqlite3-shm
+chown -R 1000:1000 storage</pre></li>
         <li><%= t("panel_backups.section.restore_keys") %></li>
         <li><%= t("panel_backups.section.restore_start") %></li>
       </ol>

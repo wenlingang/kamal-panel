@@ -31,6 +31,8 @@ class Kamal::ConfigParser
     new(yaml:, destination:, destination_yaml:, timeout:).call
   end
 
+  def self.script_digest = @script_digest ||= Digest::SHA256.file(SCRIPT).hexdigest
+
   def initialize(yaml:, destination:, destination_yaml:, timeout:)
     @yaml = yaml
     @destination = destination
@@ -64,7 +66,9 @@ class Kamal::ConfigParser
     # Only successes are cached; errors and timeouts re-run every time, so a fixed config shows up
     # on the next round. The TTL (config.x.deploy_config_parse_cache_ttl) bounds how long ERB whose
     # output changes over time (ENV, the clock) can stay stale; nil turns the cache off (test env).
-    # The Kamal version is part of the key, so an upgrade re-parses everything.
+    # The Kamal version and the parsing script are part of the key, so upgrading either re-parses
+    # everything: the cache outlives the container, and a result written by an older panel lacks the
+    # fields the script has learned to emit since.
     def cached_subprocess_result
       ttl = Rails.configuration.x.deploy_config_parse_cache_ttl
       return subprocess_result unless ttl
@@ -97,7 +101,7 @@ class Kamal::ConfigParser
       # NUL-separated for the same reason as ManagedApp#app_hosts_cache_key: no field boundary
       # shift can make two different inputs concatenate to the same string.
       digest = Digest::SHA256.hexdigest(
-        [ kamal_version, yaml, destination, destination_yaml ].map(&:to_s).join("\u0000")
+        [ kamal_version, self.class.script_digest, yaml, destination, destination_yaml ].map(&:to_s).join("\u0000")
       )
 
       "kamal_config_parser/result/#{digest}"
