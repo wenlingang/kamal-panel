@@ -21,4 +21,11 @@ class Actions::VersionEnforcementTest < ActiveSupport::TestCase
 
     assert_raises(ArgumentError) { action.cli_args }
   end
+
+  # The lock is written before `rollback V` sets the version, so V alone still ends in git.
+  test "rollback passes the version as an option too, for the deploy lock" do
+    action = Actions::Rollback.new(build_app, target_version: "abc123")
+
+    assert_equal %w[rollback abc123 --version abc123], action.cli_args
+  end
 end

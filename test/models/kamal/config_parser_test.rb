@@ -343,6 +343,18 @@ class Kamal::ConfigParserTest < ActiveSupport::TestCase
     end
   end
 
+  test "a result cached by another version of the parsing script is not used" do
+    with_parse_cache do
+      CountingParser.call(yaml: simple_yaml, destination: "production")
+      CountingParser.instance_variable_set(:@script_digest, "older-panel")
+      CountingParser.call(yaml: simple_yaml, destination: "production")
+
+      assert_equal 2, CountingParser.runs
+    ensure
+      CountingParser.instance_variable_set(:@script_digest, nil)
+    end
+  end
+
   test "parse errors are not cached, so a fixed config shows up on the next call" do
     with_parse_cache do
       2.times do

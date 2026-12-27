@@ -41,6 +41,9 @@ en:
     image_missing:
       cause: "The image for this version isn't in the registry."
       fix: "The panel deploys versions CI has already pushed. Check that CI built and pushed this tag, and that the image name in deploy.yml matches the one CI pushes to."
+    rollback_unavailable:
+      cause: "A host no longer has this version's container, so Kamal didn't roll back; what's live hasn't changed."
+      fix: "A rollback only switches to an old container still on the hosts. To go back further, deploy that version again from the Deploy tab."
     secret_missing:
       cause: "The deploy needs the secret %{name}, and it isn't set."
       fix: "Add it to .kamal/secrets (or the destination's secrets file) on the panel's copy of the project, then deploy again."

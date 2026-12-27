@@ -14,9 +14,11 @@ FROM docker.io/library/ruby:$RUBY_VERSION-slim AS base
 # Rails app lives here
 WORKDIR /rails
 
-# Install base packages
+# Install base packages. git and openssh-client are not build tools here: every action the panel runs
+# loads the SSH key into its own ssh-agent (KamalCli::Agent), and Kamal itself shells out to git
+# (Kamal::Tags) while it deploys. bin/image_check keeps them from being slimmed away.
 RUN apt-get update -qq && \
-    apt-get install --no-install-recommends -y curl libjemalloc2 sqlite3 && \
+    apt-get install --no-install-recommends -y curl git libjemalloc2 openssh-client sqlite3 && \
     ln -s /usr/lib/$(uname -m)-linux-gnu/libjemalloc.so.2 /usr/local/lib/libjemalloc.so && \
     rm -rf /var/lib/apt/lists /var/cache/apt/archives
 

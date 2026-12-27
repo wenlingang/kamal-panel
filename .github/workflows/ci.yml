@@ -94,6 +94,15 @@ jobs:
         # known status) never ran in CI even once (see final review I5). test:all runs both.
         run: bin/rails test:all
 
+  # The production image itself, running real Kamal actions (see bin/image_check for why the test job
+  # can't stand in for it).
+  image:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: 用成品镜像真实部署、重启、回滚一遍
+        run: bin/image_check
+
   # Kamal version compatibility matrix (main design §9.4).
   #
   # The panel requires the kamal gem directly and relies on its internal behavior in four places:

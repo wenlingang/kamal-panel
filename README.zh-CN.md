@@ -80,6 +80,7 @@ bin/rails demo:seed                                       # 可选：演示应�
 bin/rails demo:refresh                                    # 看之前把演示数据刷新到当前时间
 docker compose -f docker-compose.test.yml up -d --build  # 测试要连的假 SSH 主机
 bin/rails test:all                                        # 前台、单进程运行
+bin/image_check                                           # 构建镜像并在镜像里真实执行 Kamal 动作
 ```
 
 为什么测试不能并行跑，以及其余的准备步骤，见[本地开发](https://wenlingang.github.io/kamal-panel-site/zh-CN/docs/#development)。

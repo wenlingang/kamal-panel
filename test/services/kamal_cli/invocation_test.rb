@@ -120,6 +120,18 @@ class KamalCli::InvocationTest < ExecutionLayerTest
     end
   end
 
+  # Kamal colours its ERROR line even with no terminal attached.
+  test "terminal colour codes are stripped from the output and from the streamed lines" do
+    app = build_app(kamal_hooks: { "pre-connect" => "#!/bin/sh\nexit 1\n" }.to_json)
+
+    lines = []
+    result = KamalCli::Invocation.new(app).run(%w[app details --version v1]) { |line| lines << line }
+
+    assert_match(/^\s*ERROR /, result[:output])
+    assert_no_match(/\e/, result[:output])
+    assert_no_match(/\e/, lines.join)
+  end
+
   test "the subprocess cannot see the panel's sensitive environment variables" do
     # kamal ERB-evaluates the user's deploy.yml, which means attacker-influenced code can run
     # in this subprocess. Open3's env argument is merged into ENV, and without

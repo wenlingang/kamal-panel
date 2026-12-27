@@ -67,6 +67,9 @@ module Actions
 
     def affected_hosts = managed_app.cached_app_hosts
 
+    # Whether a run that exited 0 says in its output that Kamal did not do the thing after all.
+    def refused?(_output) = false
+
     # Everything the caller supplied, checked before anything is audited or run.
     def validate!
       validate_version!

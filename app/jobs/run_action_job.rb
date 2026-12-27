@@ -42,7 +42,9 @@ class RunActionJob < ApplicationJob
       output << line << "\n"
       broadcast_line(log, line)
     end
-    status = result[:status]
+    # A zero exit that did nothing is a failure: recorded as a success it would also mark the version
+    # live and pause deploys.
+    status = result[:status].zero? && action.refused?(result[:output]) ? 1 : result[:status]
 
     log.finish!(result: status.zero? ? "success" : "failure",
                 command: "kamal #{action.cli_args.join(' ')}",
