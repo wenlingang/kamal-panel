@@ -1,0 +1,72 @@
+require "test_helper"
+require "kamal"
+
+class KamalSecretsTextTest < ActiveSupport::TestCase
+  SAMPLE = <<~TEXT
+    # 1Password
+    SECRETS=$(kamal secrets fetch --adapter 1password --account acme --from Vault/Blog DB_PASSWORD)
+    DB_PASSWORD=$(kamal secrets extract DB_PASSWORD $SECRETS)
+
+    export RAILS_MASTER_KEY='old'
+    CERT="-----BEGIN-----
+    abc
+    -----END-----" # multi-line
+    RAILS_MASTER_KEY=older
+  TEXT
+
+  # What Kamal itself reads from the text: the panel's edit must round-trip through Kamal::Secrets.
+  def kamal_read(text, name)
+    Dir.mktmpdir do |dir|
+      FileUtils.mkdir_p(File.join(dir, ".kamal"))
+      File.write(File.join(dir, ".kamal/secrets-common"), text)
+      Dir.chdir(dir) { Kamal::Secrets.new[name] }
+    end
+  end
+
+  test "lists names once, in order, never values" do
+    assert_equal %w[SECRETS DB_PASSWORD RAILS_MASTER_KEY CERT], KamalSecretsText.new(SAMPLE).names
+    assert_equal [], KamalSecretsText.new(nil).names
+  end
+
+  test "replacing a duplicated name keeps one line and leaves the rest of the file as written" do
+    result = KamalSecretsText.new(SAMPLE).apply(set: { "RAILS_MASTER_KEY" => "new" })
+
+    assert_equal [ "RAILS_MASTER_KEY" ], result.changed
+    assert_equal 1, result.text.scan("RAILS_MASTER_KEY").size
+    assert_includes result.text, "RAILS_MASTER_KEY='new'"
+    assert_includes result.text, "# 1Password\nSECRETS=$(kamal secrets fetch"
+    assert_includes result.text, "CERT=\"-----BEGIN-----\nabc\n-----END-----\" # multi-line"
+  end
+
+  test "removing a multi-line value takes all of its lines" do
+    result = KamalSecretsText.new(SAMPLE).apply(delete: [ "CERT", "NOT_THERE" ])
+
+    assert_equal [ "CERT" ], result.removed
+    assert_not_includes result.text, "BEGIN"
+    assert_not_includes result.text, "abc"
+    assert_equal %w[SECRETS DB_PASSWORD RAILS_MASTER_KEY], KamalSecretsText.new(result.text).names
+  end
+
+  test "adds new names at the end and blank values change nothing" do
+    result = KamalSecretsText.new("A=1").apply(set: { "B" => "2", "A" => "" })
+
+    assert_equal "A=1\nB='2'\n", result.text
+    assert_equal [ "B" ], result.added
+    assert_empty result.changed
+  end
+
+  test "values come back from Kamal exactly as typed, and $( ) in them is not run" do
+    [ "plain", "it's", "a $(touch /tmp/x) ${HOME} \\ \"q\"", "line1\nline2", "x'\n$(id)" ].each do |value|
+      # No `kamal secrets fetch` line here: reading it back would call the 1Password CLI.
+      text = KamalSecretsText.new("# x\nA='1'\n").apply(set: { "NEW_ONE" => value }).text
+      assert_equal value, kamal_read(text, "NEW_ONE"), "value #{value.inspect}"
+    end
+  end
+
+  test "refuses a new name that isn't a shell-style variable, and changes nothing" do
+    result = KamalSecretsText.new("A=1").apply(set: { "bad-name" => "x", "B" => "2" }, delete: [ "A" ])
+
+    assert_equal [ [ :invalid_name, "bad-name" ] ], result.errors
+    assert_equal "A=1", result.text
+  end
+end

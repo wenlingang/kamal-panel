@@ -79,6 +79,71 @@ class ManagedAppsControllerTest < ActionDispatch::IntegrationTest
     assert_nil app.kamal_hooks
   end
 
+  # Per-variable .kamal/secrets editing: replace one value, remove one, add one, without retyping the
+  # rest; the audit row names the variables but never a value.
+  test "an admin edits secrets one variable at a time" do
+    app = editable_app(kamal_secrets: "# keep me\nA=old\nB=gone\nC=$(kamal secrets extract C $S)\n")
+
+    patch managed_app_path(app), params: {
+      managed_app: { name: "blog", kamal_secrets: "" },
+      secret_edits: { set: { "A" => "new'value", "C" => "" }, delete: [ "B" ],
+                      add: [ { name: "D", value: "4" }, { name: "", value: "" } ] }
+    }
+
+    app.reload
+    assert_equal "# keep me\nA=\"new'value\"\nC=$(kamal secrets extract C $S)\nD='4'\n", app.kamal_secrets
+    assert_equal [ "kamal_secrets(+D ~A -B)" ], AuditLog.where(action_name: "app.update").last.detail_args["fields"]
+    assert_equal I18n.t("flash.app.updated_secrets", name: "blog"), flash[:notice]
+  end
+
+  test "a whole-text replace wins over per-variable edits in the same submit" do
+    app = editable_app(kamal_secrets: "A=1")
+
+    patch managed_app_path(app), params: { managed_app: { kamal_secrets: "Z=9" },
+                                           secret_edits: { set: { "A" => "2" } } }
+
+    assert_equal "Z=9", app.reload.kamal_secrets
+  end
+
+  test "an invalid new variable name is refused and nothing is saved" do
+    app = editable_app(kamal_secrets: "A=1")
+
+    patch managed_app_path(app), params: { managed_app: { name: "renamed" },
+                                           secret_edits: { add: [ { name: "1bad", value: "x" } ] } }
+
+    assert_response :unprocessable_entity
+    app.reload
+    assert_equal "A=1", app.kamal_secrets
+    assert_equal "blog", app.name
+  end
+
+  test "a member's forged per-variable secret edits are ignored" do
+    app = editable_app(kamal_secrets: "A=1")
+    AppMembership.create!(user: users(:three), managed_app: app)
+    sign_in_as users(:three)
+
+    patch managed_app_path(app), params: { managed_app: { name: "blog-renamed" },
+                                           secret_edits: { set: { "A" => "2" }, delete: [ "A" ] } }
+
+    app.reload
+    assert_equal "blog-renamed", app.name
+    assert_equal "A=1", app.kamal_secrets
+  end
+
+  test "the edit page lists saved variable names, never values, and flags ones deploy.yml needs" do
+    yaml = valid_yaml.sub("builder:\n  arch: amd64", "builder:\n  arch: amd64\nenv:\n  secret:\n    - RAILS_MASTER_KEY\n    - DB_URL")
+    app = editable_app(config_yaml: yaml, kamal_secrets: "RAILS_MASTER_KEY=topsecret\nKAMAL_REGISTRY_PASSWORD=pw\n")
+
+    get edit_managed_app_path(app)
+
+    assert_response :success
+    assert_select "textarea[name='secret_edits[set][RAILS_MASTER_KEY]']", 1
+    assert_select "textarea[name='secret_edits[set][KAMAL_REGISTRY_PASSWORD]']", 1
+    assert_select ".hint-consequence", text: /DB_URL/
+    assert_select ".hint-consequence", text: /RAILS_MASTER_KEY/, count: 0
+    assert_not_includes response.body, "topsecret"
+  end
+
   # Applying the repository's config hands deploy.yml to whoever can push there: admin only.
   test "only admins can turn on config from Git or move config_path" do
     app = editable_app

@@ -60,16 +60,21 @@ class ManagedAppsController < ApplicationController
     changed = update_params.keys.select do |key|
       @managed_app.send(key) != ManagedApp.type_for_attribute(key).cast(update_params[key])
     end
+    secrets_before = @managed_app.kamal_secrets
+    @managed_app.assign_attributes(update_params)
+    @managed_app.kamal_secret_edits = secret_edits if secret_edits
+    changed |= [ "kamal_secrets" ] if @managed_app.kamal_secrets != secrets_before
 
-    if @managed_app.update(update_params)
+    if @managed_app.save
       clear_poll_error_if_config_changed(changed)
-      # Permission changes must leave a trace. detail records only field names — recording values
-      # would write the secret into the audit table.
+      # Permission changes must leave a trace. detail records only field and variable names —
+      # recording values would write the secret into the audit table.
       AuditLog.record_access!(user: Current.user, action_name: "app.update",
                               managed_app: @managed_app,
                               detail_key: "app.update_fields",
-                              detail_args: { "fields" => changed.map(&:to_s) })
-      redirect_to @managed_app, notice: t("flash.app.updated", name: @managed_app.name)
+                              detail_args: { "fields" => audit_fields(changed) })
+      notice = changed.include?("kamal_secrets") ? "flash.app.updated_secrets" : "flash.app.updated"
+      redirect_to @managed_app, notice: t(notice, name: @managed_app.name)
     else
       render :edit, status: :unprocessable_entity
     end
@@ -134,6 +139,34 @@ class ManagedAppsController < ApplicationController
             attrs.delete(field)
           end
         end
+      end
+    end
+
+    # Per-variable .kamal/secrets edits (admin, edit form only). Ignored when the whole text is
+    # replaced or cleared in the same submit: that already says what the file should be.
+    def secret_edits
+      return @secret_edits if defined?(@secret_edits)
+      return @secret_edits = nil unless configure? && params[:secret_edits].present?
+      return @secret_edits = nil if update_params.key?(:kamal_secrets)
+
+      raw = params.expect(secret_edits: [ set: {}, delete: [], add: [ [ :name, :value ] ] ])
+      set = raw[:set].to_h
+      Array(raw[:add]).each do |row|
+        name = row[:name].to_s.strip
+        set[name] = row[:value] if name.present?
+      end
+      @secret_edits = { set:, delete: Array(raw[:delete]) }
+    end
+
+    # Field names for the audit row; for .kamal/secrets also which variables were added (+),
+    # replaced (~) or removed (-), never their values.
+    def audit_fields(changed)
+      changes = @managed_app.kamal_secret_changes
+      changed.map(&:to_s).map do |field|
+        next field unless field == "kamal_secrets" && changes
+
+        marks = changes[:added].map { "+#{_1}" } + changes[:changed].map { "~#{_1}" } + changes[:removed].map { "-#{_1}" }
+        marks.any? ? "kamal_secrets(#{marks.join(' ')})" : field
       end
     end
 

@@ -165,18 +165,13 @@
       <% if can_configure %>
         <div>
           <%= label_tag "managed_app_kamal_secrets", t(".kamal_secrets") %>
-          <p class="hint"><%= t(".kamal_secrets_hint") %> <%= t(".write_only_hint") %></p>
           <% if new_record %>
+            <p class="hint"><%= t(".kamal_secrets_hint") %> <%= t(".write_only_hint") %></p>
             <p class="hint hint-consequence"><%= t(".kamal_secrets_blank_warning") %></p>
-          <% end %>
-          <%= text_area_tag "managed_app[kamal_secrets]", nil, rows: 6, autocomplete: "off", spellcheck: false,
-                            autocapitalize: "off", placeholder: t(".kamal_secrets_placeholder") %>
-          <% unless new_record %>
-            <p class="hint"><%= t(".write_only_keep_hint") %></p>
-            <label class="check-row">
-              <%= check_box_tag "clear_kamal_secrets", "1", false %>
-              <span><%= t(".clear_kamal_secrets") %></span>
-            </label>
+            <%= text_area_tag "managed_app[kamal_secrets]", nil, rows: 6, autocomplete: "off", spellcheck: false,
+                              autocapitalize: "off", placeholder: t(".kamal_secrets_placeholder") %>
+          <% else %>
+            <%= render "managed_apps/secret_variables", managed_app: managed_app %>
           <% end %>
         </div>
 
