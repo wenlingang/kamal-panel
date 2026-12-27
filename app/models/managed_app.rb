@@ -79,7 +79,9 @@ class ManagedApp < ApplicationRecord
                                                        add: edits[:add] || [])
     @kamal_secret_edit_errors = result.errors
     @kamal_secret_changes = result.to_h.slice(:added, :changed, :removed)
-    self.kamal_secrets = result.text.presence if result.errors.empty?
+    touched = result.added.any? || result.changed.any? || result.removed.any?
+    # Nothing to change: keep the stored text byte for byte (no line-ending rewrite, no audit row).
+    self.kamal_secrets = result.text.presence if result.errors.empty? && touched
   end
 
   # Variable names in the saved .kamal/secrets (never values). The stored text, not the assigned one:

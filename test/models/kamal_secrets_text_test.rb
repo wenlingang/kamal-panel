@@ -104,4 +104,16 @@ class KamalSecretsTextTest < ActiveSupport::TestCase
     assert_equal %w[A B DB_URL], KamalSecretsText.new("A=1\rB=2\r\nDB_URL\n").names
     assert_equal "B=2\nDB_URL\n", KamalSecretsText.new("A=1\rB=2\r\nDB_URL\n").apply(delete: [ "A" ]).text
   end
+
+  test "CRLF from a textarea is stored as LF and reads back" do
+    result = KamalSecretsText.new("A=1\n").apply(set: { "CERT" => "x'\r\nline" })
+
+    assert_empty result.errors
+    assert result.text.end_with?("CERT=\"x'\nline\"\n")
+  end
+
+  test "a bare export doesn't count as a definition, and a new row re-creates a removed name" do
+    assert_equal [], KamalSecretsText.new("export DB_URL\n").names
+    assert_equal "A='new'\n", KamalSecretsText.new("A=1\n").apply(delete: [ "A" ], add: [ [ "A", "new" ] ]).text
+  end
 end

@@ -51,7 +51,7 @@ class KamalSecretsText
   # Variable names in the order they first appear; a name set twice is listed once (dotenv keeps the
   # last one).
   def names
-    entries.map(&:first).uniq
+    entries.select { |entry| entry[4] }.map(&:first).uniq
   end
 
   # set: { NAME => new value }, delete: [NAME], add: [[name, value]] (new rows; an existing name is
@@ -61,8 +61,13 @@ class KamalSecretsText
   # earlier value through $NAME, and dotenv's result is the last definition anyway.
   def apply(set: {}, delete: [], add: [])
     errors = []
-    set = set.to_h.transform_keys(&:to_s).reject { |_, value| value.to_s.empty? }
+    # A textarea submits CRLF; the text is read with LF (as dotenv does), so values must match it.
+    set = set.to_h.to_h { |name, value| [ name.to_s, value.to_s.gsub(/\r\n?/, "\n") ] }.reject { |_, value| value.empty? }
+    delete = Array(delete).map(&:to_s).uniq
+    # A ticked remove wins over a value typed into the same row; a new row with that name re-creates it.
+    set = set.except(*delete)
     add.each do |name, value|
+      value = value.to_s.gsub(/\r\n?/, "\n")
       name = name.to_s.strip
       next if name.empty? && value.to_s.empty?
 
@@ -71,8 +76,7 @@ class KamalSecretsText
       else set[name] = value.to_s
       end
     end
-    delete = Array(delete).map(&:to_s).uniq
-    set = set.except(*delete)
+    delete -= set.keys
     existing = names
 
     set.each do |name, value|
@@ -122,7 +126,7 @@ class KamalSecretsText
 
     def unchanged(errors) = Result.new(text: @text, errors:, added: [], changed: [], removed: [])
 
-    # [name, from, to, export]: from is the start of the key's first line, to is past its last line's
+    # [name, from, to, export, defines]: from is the start of the key's first line, to is past its last line's
     # newline, so cutting [from, to) removes the variable's lines and nothing else.
     def entries
       @entries ||= @text.to_enum(:scan, LINE).map do
@@ -132,7 +136,9 @@ class KamalSecretsText
         # Not match.end(0): the pattern's trailing \s* also swallows the blank lines that follow.
         newline = @text.index("\n", match.end(:value) || match.end(:separator) || match.end(:key))
         to = newline ? newline + 1 : @text.length
-        [ match[:key], from, to, match[:export] ]
+        # `export NAME` without a value only re-exports an earlier definition (dotenv fails if there
+        # is none), so it doesn't define NAME; removing NAME still removes that line.
+        [ match[:key], from, to, match[:export], !(match[:export] && match[:value].nil?) ]
       end
     end
 end

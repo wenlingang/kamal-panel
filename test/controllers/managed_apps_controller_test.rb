@@ -96,6 +96,15 @@ class ManagedAppsControllerTest < ActionDispatch::IntegrationTest
     assert_equal I18n.t("flash.app.updated_secrets", name: "blog"), flash[:notice]
   end
 
+  test "submitting the form without touching secrets keeps their stored text as is" do
+    app = editable_app(kamal_secrets: "A=1\r\nB=2\r\n")
+
+    patch managed_app_path(app), params: { managed_app: { name: "renamed" }, secret_edits: { set: { "A" => "", "B" => "" } } }
+
+    assert_equal "A=1\r\nB=2\r\n", app.reload.kamal_secrets
+    assert_equal [ "name" ], AuditLog.where(action_name: "app.update").last.detail_args["fields"]
+  end
+
   test "a whole-text replace wins over per-variable edits in the same submit" do
     app = editable_app(kamal_secrets: "A=1")
 
