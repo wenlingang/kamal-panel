@@ -4,20 +4,23 @@
 # kept as written, and only the lines of the variables being changed are rewritten. Values are never
 # read back out (the field is write-only); callers get variable names only.
 class KamalSecretsText
-  # Dotenv's own line pattern (dotenv 3.2, Dotenv::Parser::LINE), copied so a key's span here is
-  # exactly what Kamal reads: a quoted value may run over several lines.
+  # Dotenv's own line pattern (dotenv 3.2, Dotenv::Parser::LINE; only the separator group is named
+  # here), copied so a key's span is exactly what Kamal reads: a quoted value may run over several
+  # lines, and a bare `NAME` line defines NAME as empty.
   LINE = /
     (?:^|\A)
     \s*
     (?<export>export\s+)?
     (?<key>[\w.]+)
-    (?<separator>\s*=\s*?|:\s+?)
-    (?<value>
-      \s*'(?:\\'|[^'])*'
-      |
-      \s*"(?:\\"|[^"])*"
-      |
-      [^\#\n]+
+    (?:
+      (?<separator>\s*=\s*?|:\s+?)
+      (?<value>
+        \s*'(?:\\'|[^'])*'
+        |
+        \s*"(?:\\"|[^"])*"
+        |
+        [^\#\n]+
+      )?
     )?
     \s*
     (?:\#.*)?
@@ -30,17 +33,19 @@ class KamalSecretsText
   Result = Struct.new(:text, :errors, :added, :changed, :removed, keyword_init: true)
 
   # A value as a dotenv line Kamal reads back verbatim: single quotes when that is literal enough,
-  # otherwise double quotes with `\`, `"` and `$` escaped (so `$(...)` is not run). Newlines stay
-  # literal inside the double quotes; dotenv 3 does not expand `\n`.
+  # otherwise double quotes with `\` and `"` escaped. Newlines stay literal inside the double quotes;
+  # dotenv 3 does not expand `\n`. A `$` inside double quotes can't be written reliably (dotenv keeps
+  # or drops the backslash of `\$` depending on what follows), so apply refuses those values.
   def self.encode(value)
     return "'#{value}'" unless value.include?("'") || value.include?("\n")
 
-    escaped = value.gsub("\\") { "\\\\" }.gsub('"') { '\\"' }.gsub("$") { "\\$" }
+    escaped = value.gsub("\\") { "\\\\" }.gsub('"') { '\\"' }
     "\"#{escaped}\""
   end
 
   def initialize(text)
-    @text = text.to_s
+    # Dotenv reads \r\n and a lone \r as line breaks; so must the spans here.
+    @text = text.to_s.gsub(/\r\n?/, "\n")
   end
 
   # Variable names in the order they first appear; a name set twice is listed once (dotenv keeps the
@@ -49,9 +54,11 @@ class KamalSecretsText
     entries.map(&:first).uniq
   end
 
-  # set: { NAME => new value } (replaces every line of NAME), delete: [NAME], add: [[name, value]]
-  # (new rows; an existing name is replaced). Blank values in set mean "keep" and are ignored, so an
-  # untouched row changes nothing; a half-filled add row is an error, not silently dropped.
+  # set: { NAME => new value }, delete: [NAME], add: [[name, value]] (new rows; an existing name is
+  # replaced). Blank values in set mean "keep" and are ignored, so an untouched row changes nothing;
+  # a half-filled add row is an error, not silently dropped; a ticked remove wins over a typed value.
+  # A name defined more than once has only its last line rewritten: lines in between may read the
+  # earlier value through $NAME, and dotenv's result is the last definition anyway.
   def apply(set: {}, delete: [], add: [])
     errors = []
     set = set.to_h.transform_keys(&:to_s).reject { |_, value| value.to_s.empty? }
@@ -64,7 +71,8 @@ class KamalSecretsText
       else set[name] = value.to_s
       end
     end
-    delete = Array(delete).map(&:to_s).uniq - set.keys
+    delete = Array(delete).map(&:to_s).uniq
+    set = set.except(*delete)
     existing = names
 
     set.each do |name, value|
@@ -72,6 +80,7 @@ class KamalSecretsText
       # Dotenv's pattern reads a backslash before the closing quote as an escaped quote, so the value
       # would run on into the next variable's line.
       errors << [ :trailing_backslash, name ] if value.end_with?("\\")
+      errors << [ :dollar_in_quotes, name ] if value.include?("$") && (value.include?("'") || value.include?("\n"))
     end
     return unchanged(errors) if errors.any?
 
@@ -81,9 +90,8 @@ class KamalSecretsText
     entries.reverse_each do |name, from, to, export|
       if removed.include?(name)
         text[from...to] = ""
-      elsif set.key?(name)
-        last = entries.select { |entry| entry[0] == name }.last
-        text[from...to] = from == last[1] ? "#{export}#{line_for(name, set[name])}\n" : ""
+      elsif set.key?(name) && from == entries.reverse.find { |entry| entry[0] == name }[1]
+        text[from...to] = "#{export}#{line_for(name, set[name])}\n"
       end
     end
 
@@ -122,7 +130,7 @@ class KamalSecretsText
         key_start = match.begin(:export) || match.begin(:key)
         from = key_start.zero? ? 0 : (@text.rindex("\n", key_start - 1) || -1) + 1
         # Not match.end(0): the pattern's trailing \s* also swallows the blank lines that follow.
-        newline = @text.index("\n", match.end(:value) || match.end(:separator))
+        newline = @text.index("\n", match.end(:value) || match.end(:separator) || match.end(:key))
         to = newline ? newline + 1 : @text.length
         [ match[:key], from, to, match[:export] ]
       end

@@ -28,12 +28,12 @@ class KamalSecretsTextTest < ActiveSupport::TestCase
     assert_equal [], KamalSecretsText.new(nil).names
   end
 
-  test "replacing a duplicated name keeps one line and leaves the rest of the file as written" do
+  test "replacing a duplicated name rewrites its last line only and leaves the rest of the file as written" do
     result = KamalSecretsText.new(SAMPLE).apply(set: { "RAILS_MASTER_KEY" => "new" })
 
     assert_equal [ "RAILS_MASTER_KEY" ], result.changed
-    assert_equal 1, result.text.scan("RAILS_MASTER_KEY").size
-    assert_includes result.text, "RAILS_MASTER_KEY='new'"
+    assert_includes result.text, "export RAILS_MASTER_KEY='old'\n"
+    assert result.text.end_with?("RAILS_MASTER_KEY='new'\n")
     assert_includes result.text, "# 1Password\nSECRETS=$(kamal secrets fetch"
     assert_includes result.text, "CERT=\"-----BEGIN-----\nabc\n-----END-----\" # multi-line"
   end
@@ -56,7 +56,7 @@ class KamalSecretsTextTest < ActiveSupport::TestCase
   end
 
   test "values come back from Kamal exactly as typed, and $( ) in them is not run" do
-    [ "plain", "it's", "a $(touch /tmp/x) ${HOME} \\ \"q\"", "line1\nline2", "x'\n$(id)" ].each do |value|
+    [ "plain", "it's", "a $(touch /tmp/x) ${HOME} \\ \"q\"", "line1\nline2", "x'\n\\n \\\" \"" ].each do |value|
       # No `kamal secrets fetch` line here: reading it back would call the 1Password CLI.
       text = KamalSecretsText.new("# x\nA='1'\n").apply(set: { "NEW_ONE" => value }).text
       assert_equal value, kamal_read(text, "NEW_ONE"), "value #{value.inspect}"
@@ -85,5 +85,23 @@ class KamalSecretsTextTest < ActiveSupport::TestCase
 
   test "keeps an export prefix when replacing" do
     assert_equal "export A='2'\n", KamalSecretsText.new("export A=1\n").apply(set: { "A" => "2" }).text
+  end
+
+  test "a value needing double quotes may not contain $, which dotenv would not read back as typed" do
+    result = KamalSecretsText.new("A=1").apply(set: { "A" => "a'b$(c" })
+
+    assert_equal [ [ :dollar_in_quotes, "A" ] ], result.errors
+  end
+
+  test "a ticked remove wins over a typed value" do
+    result = KamalSecretsText.new("A=1\nB=2\n").apply(set: { "A" => "typed" }, delete: [ "A" ])
+
+    assert_equal "B=2\n", result.text
+    assert_equal [ "A" ], result.removed
+  end
+
+  test "reads lines the way dotenv does: bare names and CR line breaks" do
+    assert_equal %w[A B DB_URL], KamalSecretsText.new("A=1\rB=2\r\nDB_URL\n").names
+    assert_equal "B=2\nDB_URL\n", KamalSecretsText.new("A=1\rB=2\r\nDB_URL\n").apply(delete: [ "A" ]).text
   end
 end
