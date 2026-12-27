@@ -1,0 +1,38 @@
+<%# locals: managed_app. Panel-side config history (ConfigVersion): one row per saved change of
+    deploy.yml, the destination, its file, hooks or .kamal/secrets. Shown to whoever can open the edit page. %>
+<% versions = managed_app.config_versions.recent_first.includes(:user).limit(30).to_a %>
+<section class="section" id="config-history">
+  <h2><%= t("config_versions.history.title") %></h2>
+  <% if managed_app.config_from_git? %>
+    <p class="hint"><%= t("config_versions.history.from_git") %></p>
+  <% end %>
+  <div class="panel panel-flush">
+    <% if versions.empty? %>
+      <p class="empty-hint"><%= t("config_versions.history.empty") %></p>
+    <% else %>
+      <table class="config-history">
+        <thead>
+          <tr>
+            <th><%= t("config_versions.history.number") %></th>
+            <th><%= t("config_versions.history.time") %></th>
+            <th><%= t("config_versions.history.user") %></th>
+            <th><%= t("config_versions.history.changes") %></th>
+            <th><span class="visually-hidden"><%= t("config_versions.history.open") %></span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% versions.each do |version| %>
+            <tr>
+              <td class="mono">#<%= version.number %></td>
+              <td><%= timestamp(version.created_at) %></td>
+              <td><%= version.user&.display_name || "—" %></td>
+              <td><%= config_version_summary(version) %></td>
+              <td><%= link_to t("config_versions.history.open"), managed_app_config_version_path(managed_app, version.number) %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+      <p class="hint config-history-hint"><%= t("config_versions.history.kept", count: ConfigVersion::KEEP) %></p>
+    <% end %>
+  </div>
+</section>

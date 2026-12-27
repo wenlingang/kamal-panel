@@ -15,12 +15,19 @@ class ManagedApp < ApplicationRecord
   has_many :backup_runs, dependent: :destroy
   has_many :deploy_freezes, dependent: :destroy
   has_many :deploy_approvals, dependent: :destroy
+  has_many :config_versions, dependent: :delete_all
   belongs_to :deploys_paused_by, class_name: "User", optional: true
   # Who AutoDeploy's deploys run as: the admin who last turned it on.
   belongs_to :auto_deploy_by, class_name: "User", optional: true
 
   before_save :reset_auto_deploy, if: :auto_deploy_enabled_changed?
   after_save :reject_auto_deploy_requests, if: -> { saved_change_to_auto_deploy_enabled? && !auto_deploy_enabled? }
+
+  # Config history (ConfigVersion): who changed the panel-side config and how. Callers that are
+  # not a plain edit say so before saving (RepoConfigAdoption: "git", a restore: "restore").
+  attr_accessor :config_version_source, :config_version_restored_from
+  after_create :record_first_config_version
+  after_update :record_config_version, if: -> { config_history_changes.any? }
 
   scope :active, -> { where(deactivated_at: nil) }
 
@@ -263,6 +270,21 @@ class ManagedApp < ApplicationRecord
 
     # Keyed, not a bare SHA256: the digests sit in the database, and a plain hash of the secrets
     # would let anyone who can read it test guesses offline.
+    def config_history_changes = ConfigVersion::FIELDS.select { |field| saved_change_to_attribute?(field) }
+
+    def record_first_config_version
+      ConfigVersion.record!(self, user: Current.user, source: "initial", changed: [])
+    end
+
+    def record_config_version
+      baseline = ConfigVersion.attributes_for(**ConfigVersion::FIELDS.to_h { |field| [ field.to_sym, attribute_before_last_save(field) ] })
+      ConfigVersion.record!(self, user: Current.user, source: config_version_source || "edit",
+                                  changed: config_history_changes, baseline:,
+                                  restored_from: config_version_restored_from)
+    ensure
+      self.config_version_source = self.config_version_restored_from = nil
+    end
+
     def config_hmac(parts)
       key = Rails.application.key_generator.generate_key("kamal-panel/deploy-config-digest", 32)
       OpenSSL::HMAC.hexdigest("SHA256", key, parts.map(&:to_s).to_json)

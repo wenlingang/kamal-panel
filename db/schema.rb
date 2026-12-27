@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_26_070000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_27_060000) do
   create_table "alert_events", force: :cascade do |t|
     t.integer "alert_rule_id", null: false
     t.datetime "created_at", null: false
@@ -184,6 +184,24 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_070000) do
     t.datetime "not_after"
     t.datetime "updated_at", null: false
     t.index ["host"], name: "index_certificate_checks_on_host", unique: true
+  end
+
+  create_table "config_versions", force: :cascade do |t|
+    t.text "changed_fields"
+    t.text "config_yaml", null: false
+    t.datetime "created_at", null: false
+    t.string "destination"
+    t.text "destination_config_yaml"
+    t.text "kamal_hooks"
+    t.integer "managed_app_id", null: false
+    t.integer "number", null: false
+    t.integer "restored_from_number"
+    t.text "secret_digests"
+    t.string "source", default: "edit", null: false
+    t.integer "user_id"
+    t.index ["managed_app_id", "number"], name: "index_config_versions_on_managed_app_id_and_number", unique: true
+    t.index ["managed_app_id"], name: "index_config_versions_on_managed_app_id"
+    t.index ["user_id"], name: "index_config_versions_on_user_id"
   end
 
   create_table "container_metrics", force: :cascade do |t|
@@ -522,6 +540,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_070000) do
   add_foreign_key "backup_runs", "backup_plans"
   add_foreign_key "backup_runs", "managed_apps"
   add_foreign_key "backup_runs", "users"
+  add_foreign_key "config_versions", "managed_apps"
+  add_foreign_key "config_versions", "users"
   add_foreign_key "container_metrics", "managed_apps"
   add_foreign_key "deploy_approvals", "api_tokens", on_delete: :nullify
   add_foreign_key "deploy_approvals", "audit_logs"

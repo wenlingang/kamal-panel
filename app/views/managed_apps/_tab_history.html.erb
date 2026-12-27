@@ -1,4 +1,8 @@
 <%# locals: managed_app, status %>
 <%= render "managed_apps/deploy_history", managed_app: managed_app %>
 
+<% if policy_for(managed_app).act? %>
+  <%= render "managed_apps/config_history", managed_app: managed_app %>
+<% end %>
+
 <%= render "managed_apps/deploy_reporting", managed_app: managed_app %>

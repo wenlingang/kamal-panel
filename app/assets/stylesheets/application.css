@@ -4120,3 +4120,20 @@ pre.diff .diff-hunk { color: var(--ink-muted); }
 .auth-card > .hint {
   margin-bottom: var(--space-md);
 }
+
+/* Config history (app history tab, config version page). */
+.config-history-hint {
+  padding: var(--space-sm) var(--space-md);
+}
+
+.config-version-full {
+  margin-top: var(--space-md);
+}
+
+.name-changes {
+  margin: 0;
+  padding-left: var(--space-lg);
+}
+
+.name-changes .diff-add { color: var(--ok-ink); }
+.name-changes .diff-del { color: var(--unhealthy-ink); }

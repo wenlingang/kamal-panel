@@ -69,6 +69,9 @@ Rails.application.routes.draw do
     resources :backup_runs, only: [] do
       get :download, on: :member
     end
+    resources :config_versions, only: [ :show ], path: "config-history" do
+      post :restore, on: :member
+    end
   end
   # Entry point for hook reports. The client is curl, not a browser, so the controller inherits
   # ActionController::API (no CSRF, no cookies, no allow_browser).
