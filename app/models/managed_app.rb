@@ -41,6 +41,7 @@ class ManagedApp < ApplicationRecord
   validate :ssh_credential_must_be_valid
   validate :kamal_hooks_must_be_valid
   validate :registry_secret_must_not_collide
+  validate :kamal_secret_edits_must_be_valid
 
   # How CI tags the image, i.e. what `--version` the panel passes. Kamal's own default is the full
   # git sha, hence the default here.
@@ -67,6 +68,36 @@ class ManagedApp < ApplicationRecord
   # directory itself, there is no other way to make them reachable.
   encrypts :kamal_secrets
   encrypts :kamal_hooks
+
+  # Per-variable edits of .kamal/secrets from the edit form ({ set: { NAME => value }, delete: [NAME] }),
+  # applied to the saved text so its comments and `$(...)` lines stay as written. What changed (names
+  # only) is kept for the audit row.
+  attr_reader :kamal_secret_changes
+
+  def kamal_secret_edits=(edits)
+    result = KamalSecretsText.new(kamal_secrets).apply(set: edits[:set] || {}, delete: edits[:delete] || [],
+                                                       add: edits[:add] || [])
+    @kamal_secret_edit_errors = result.errors
+    @kamal_secret_changes = result.to_h.slice(:added, :changed, :removed)
+    touched = result.added.any? || result.changed.any? || result.removed.any?
+    # Nothing to change: keep the stored text byte for byte (no line-ending rewrite, no audit row).
+    self.kamal_secrets = result.text.presence if result.errors.empty? && touched
+  end
+
+  # Variable names in the saved .kamal/secrets (never values). The stored text, not the assigned one:
+  # after a failed save the form must not list an unsaved edit as if it were kept.
+  def kamal_secret_names = KamalSecretsText.new(kamal_secrets_in_database).names
+
+  # Names deploy.yml reads from .kamal/secrets that the saved text doesn't define; the registry
+  # password env is left out when the panel writes it from a registry credential. Empty when
+  # deploy.yml doesn't parse (the form reports that on its own).
+  def missing_kamal_secret_names
+    referenced = parsed_config.secret_names
+    referenced -= [ parsed_config.registry_password_env ] if registry_credential
+    referenced - kamal_secret_names
+  rescue Kamal::ConfigParser::ParseError
+    []
+  end
 
   def deactivated? = deactivated_at.present?
 
@@ -313,6 +344,12 @@ class ManagedApp < ApplicationRecord
       return unless kamal_secrets.match?(/^\s*#{Regexp.escape(env)}\s*=/)
 
       errors.add(:kamal_secrets, :registry_secret_collision, env: env)
+    end
+
+    def kamal_secret_edits_must_be_valid
+      Array(@kamal_secret_edit_errors).each do |kind, name|
+        errors.add(:kamal_secrets, :"secret_#{kind}", name: name)
+      end
     end
 
     def app_hosts_cache_key

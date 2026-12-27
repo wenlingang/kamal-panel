@@ -46,6 +46,38 @@ def registry_password_env(config)
   password.is_a?(Array) ? password.first.to_s.presence : nil
 end
 
+# Every secret name deploy.yml reads from .kamal/secrets: env.secret (top level, roles and
+# accessories), builder.secrets and registry fields written as [NAME]. Read from the raw config for
+# the same reason as above. "ENV:SECRET" entries (Kamal's aliased secret) read SECRET.
+def secret_names(config)
+  names = []
+  walk = lambda do |node|
+    case node
+    when Hash
+      node.each do |key, value|
+        if %w[secret secrets].include?(key.to_s) && value.is_a?(Array)
+          names.concat(value.map { |entry| entry.to_s.split(":", 2).last })
+        else
+          walk.call(value)
+        end
+      end
+    when Array
+      node.each { |item| walk.call(item) }
+    end
+  end
+  walk.call(config.raw_config)
+
+  registry = config.raw_config[:registry] || config.raw_config["registry"]
+  if registry.is_a?(Hash)
+    %w[username password].each do |field|
+      value = registry[field] || registry[field.to_sym]
+      names << value.first.to_s if value.is_a?(Array) && value.first
+    end
+  end
+
+  names.reject(&:empty?).uniq
+end
+
 # The registry username, for the panel's own registry probe (RegistryProbe). Only a literal can be
 # known at parse time; a secret reference (`username: [ENV]`) is resolved at deploy time, so it
 # yields nil, same reasoning as registry_password_env above.
@@ -110,6 +142,7 @@ begin
     },
     registry_password_env: registry_password_env(config),
     registry_username: registry_username(config),
+    secret_names: secret_names(config),
     # Hand over only the raw string from the ssh: section; never construct objects such as
     # Net::SSH::Proxy::Jump here. This script's output has to cross the JSON boundary back to the
     # parent, and any object would be implicitly #to_s'd into a meaningless string like

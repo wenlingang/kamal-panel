@@ -3,7 +3,7 @@
 class Kamal::ParsedConfig
   attr_reader :service, :destination, :roles, :app_hosts, :primary_host,
               :registry_server, :registry_password_env, :registry_username, :ssh_options,
-              :image, :repository, :accessories, :aliases
+              :image, :repository, :accessories, :aliases, :secret_names
 
   def initialize(attributes)
     @service               = attributes.fetch("service")
@@ -24,6 +24,7 @@ class Kamal::ParsedConfig
     @accessories           = Array(attributes["accessories"]).map(&:symbolize_keys)
     # [{ name:, command:, shadowed: }], the raw aliases: section (see #alias_refusal).
     @aliases               = Array(attributes["aliases"]).map(&:symbolize_keys)
+    @secret_names          = Array(attributes["secret_names"])
   end
 
   def role_names

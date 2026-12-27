@@ -4120,3 +4120,40 @@ pre.diff .diff-hunk { color: var(--ink-muted); }
 .auth-card > .hint {
   margin-bottom: var(--space-md);
 }
+
+/* .kamal/secrets edited per variable on the app edit page. */
+.secret-variables {
+  display: grid;
+  gap: var(--space-sm);
+  justify-items: start;
+}
+
+.secret-table {
+  width: 100%;
+}
+
+.secret-table td {
+  vertical-align: top;
+}
+
+.secret-table th:last-child,
+.secret-table td:last-child {
+  width: 1%;
+  text-align: center;
+}
+
+.secret-table textarea,
+.secret-table input[type="text"] {
+  width: 100%;
+  min-height: 0;
+  resize: vertical;
+  font-family: var(--font-mono, ui-monospace, monospace);
+}
+
+.secret-raw {
+  width: 100%;
+}
+
+.secret-raw summary {
+  cursor: pointer;
+}
