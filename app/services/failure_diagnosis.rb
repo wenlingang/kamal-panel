@@ -47,7 +47,10 @@ module FailureDiagnosis
     rule("registry_rate_limit", /toomanyrequests|reached your (?:unauthenticated )?pull rate limit/i),
     rule("registry_auth", /unauthorized: (?:authentication required|incorrect username or password)|incorrect username or password|denied: requested access to the resource is denied|no basic auth credentials|Error response from daemon: (?:Get|Head) .*: unauthorized/i,
          command: "kamal registry login"),
-    rule("image_missing", /manifest unknown|manifest for \S+ not found|not found: manifest|pull access denied|repository does not exist or may require/i),
+    rule("image_missing", /manifest unknown|manifest for \S+ not found|not found: manifest|failed to resolve reference [^\n]*: not found|pull access denied|repository does not exist or may require/i),
+
+    # Rollback only restarts a container still on the hosts (Actions::Rollback::UNAVAILABLE).
+    rule("rollback_unavailable", Actions::Rollback::UNAVAILABLE),
 
     # Configuration and secrets.
     rule("secret_missing", /Secret ['"]?([\w.-]+)['"]? not found|missing secret[: ]+['"]?([\w.-]+)|KeyError.*key not found: :?"?([A-Z][A-Z0-9_]+)/i,

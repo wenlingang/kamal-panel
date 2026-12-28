@@ -10,10 +10,10 @@ class RunActionJobGuardrailsTest < ActiveSupport::TestCase
     @managed_app = ManagedApp.create!(name: "blog", config_yaml: file_fixture("simple_deploy.yml").read, destination: "production")
   end
 
-  def with_cli(status)
+  def with_cli(status, output: "done")
     run = KamalCli::Invocation.instance_method(:run)
     lock = KamalLock.instance_method(:status)
-    KamalCli::Invocation.define_method(:run) { |*_args, &_block| { status:, output: "done" } }
+    KamalCli::Invocation.define_method(:run) { |*_args, &_block| { status:, output: } }
     KamalLock.define_method(:status) { { locked: false } }
     yield
   ensure
@@ -21,9 +21,9 @@ class RunActionJobGuardrailsTest < ActiveSupport::TestCase
     KamalLock.define_method(:status, lock)
   end
 
-  def run_action(name, status: 0)
+  def run_action(name, status: 0, **cli)
     log = AuditLog.start!(user: @user, managed_app: @managed_app, action_name: name, target_version: "abc123", hosts: [])
-    with_cli(status) { RunActionJob.new.perform(log.id) }
+    with_cli(status, **cli) { RunActionJob.new.perform(log.id) }
     log.reload
   end
 
@@ -43,6 +43,16 @@ class RunActionJobGuardrailsTest < ActiveSupport::TestCase
 
     run_action("deploy")
     assert_not @managed_app.reload.deploys_paused?
+  end
+
+  # Kamal prints that the version has no container left and exits 0.
+  test "a rollback Kamal declined is a failure and doesn't pause deploys" do
+    log = run_action("rollback", output: "The app version 'abc123' is not available as a container (use 'kamal app containers' for available versions)")
+
+    assert_equal "failure", log.result
+    assert_equal "rollback_unavailable", log.diagnosis["key"]
+    assert_not @managed_app.reload.deploys_paused?
+    assert_equal :failure, @managed_app.deploy_events.last.result
   end
 
   def queue_deploy

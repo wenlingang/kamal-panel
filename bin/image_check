@@ -1,0 +1,99 @@
+#!/usr/bin/env bash
+# Runs real Kamal actions from inside the panel's production image: deploy, restart, deploy the next
+# version, roll back, against one fake host and a throwaway registry.
+#
+# The test suite can't cover this. It runs on a machine that happens to have ssh and git, and the
+# image once shipped without either: it booted, answered /health and failed every single action.
+#
+#   bin/image_check              build the image from this checkout, then check it
+#   bin/image_check IMAGE        check an image that already exists
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+name="panel-image-check-$$"
+image="${1:-}"
+mkdir -p tmp # not in a fresh checkout
+work="$(mktemp -d "$PWD/tmp/image-check.XXXXXX")"
+
+cleanup() {
+  status=$?
+  if [ "$status" -ne 0 ]; then
+    echo "--- panel logs"; docker logs --tail 40 "$name-panel" 2>&1 || true
+    echo "--- host logs"; docker logs --tail 20 "$name-host" 2>&1 || true
+  fi
+  docker rm -fv "$name-panel" "$name-host" "$name-registry" >/dev/null 2>&1 || true
+  docker network rm "$name" >/dev/null 2>&1 || true
+  rm -rf "$work"
+  exit "$status"
+}
+trap cleanup EXIT
+
+wait_for() { # what, command...
+  local what="$1"; shift
+  for _ in $(seq 1 60); do "$@" >/dev/null 2>&1 && return 0; sleep 1; done
+  echo "timed out waiting for $what" >&2
+  return 1
+}
+
+if [ -z "$image" ]; then
+  image="kamal-panel:image-check"
+  docker build -t "$image" .
+fi
+
+docker network create "$name" >/dev/null
+docker run -d --name "$name-registry" --network "$name" registry:2 >/dev/null
+
+echo "{\"insecure-registries\":[\"$name-registry:5000\"]}" > "$work/daemon.json"
+docker build -q -t panel-fake-host test/fake_host >/dev/null
+docker run -d --privileged --name "$name-host" --network "$name" \
+  -v "$work/daemon.json:/etc/docker/daemon.json:ro" panel-fake-host >/dev/null
+
+wait_for "the host's Docker" docker exec "$name-host" docker info
+
+# The "app": a page naming its version, and the /up kamal-proxy asks for. Built and pushed on the
+# fake host, so the registry needs no port on this machine.
+for version in one two; do
+  docker exec -i "$name-host" docker build -q -t "$name-registry:5000/shop:$version" - >/dev/null <<DOCKERFILE
+FROM busybox
+LABEL service=shop
+STOPSIGNAL SIGKILL
+RUN mkdir /www && echo ok > /www/up && echo $version > /www/index.html
+CMD ["httpd", "-f", "-p", "80", "-h", "/www"]
+DOCKERFILE
+  docker exec "$name-host" docker push -q "$name-registry:5000/shop:$version" >/dev/null
+done
+
+docker run -d --name "$name-panel" --network "$name" "$image" >/dev/null
+wait_for "the panel to boot" docker exec "$name-panel" curl -sf http://127.0.0.1/up
+# The fake host starts sshd last, after pulling its images.
+wait_for "the host's sshd" docker exec "$name-host" nc -z 127.0.0.1 22
+
+{
+  echo "HOST = '$name-host'; REGISTRY = '$name-registry:5000'; KEY = <<~'PEM'"
+  cat test/fake_host/id_ed25519
+  echo "PEM"
+  cat <<'RUBY'
+admin = User.create!(email_address: "image-check@example.com", password: SecureRandom.hex(16), role: "admin")
+app = ManagedApp.create!(
+  name: "shop", kamal_secrets: "REGISTRY_PASSWORD=unused\n",
+  ssh_credential: Credential.create!(name: "image-check", kind: "ssh_key", value: KEY),
+  config_yaml: {
+    "service" => "shop", "image" => "shop", "servers" => { "web" => [ HOST ] },
+    "proxy" => { "host" => "shop.test", "app_port" => 80, "healthcheck" => { "interval" => 1 } },
+    "registry" => { "server" => REGISTRY, "username" => "unused", "password" => [ "REGISTRY_PASSWORD" ] },
+    "builder" => { "arch" => "amd64" }, "ssh" => { "user" => "deploy" }
+  }.to_yaml
+)
+
+[ %w[deploy one], %w[restart one], %w[deploy two], %w[rollback one] ].each do |action, version|
+  log = AuditLog.start!(user: admin, managed_app: app, action_name: action, target_version: version, hosts: [ HOST ])
+  RunActionJob.perform_now(log.id)
+  puts "#{action} #{version}: #{log.reload.result}"
+  abort log.output_digest unless log.result == "success"
+end
+RUBY
+} | docker exec -i "$name-panel" bin/rails runner -
+
+served="$(docker exec "$name-host" wget -qO- --header 'Host: shop.test' http://127.0.0.1/)"
+[ "$served" = "one" ] || { echo "after the rollback the host serves '$served', not 'one'" >&2; exit 1; }
+echo "image check passed: $image"

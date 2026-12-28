@@ -21,6 +21,10 @@ module KamalCli
     TIMEOUT_NOTICE = "\n[面板] 执行超时，已终止".freeze
     TIMEOUT_STATUS = 124
 
+    # Terminal colours. Kamal prints its ERROR line in red even without a terminal, and the page and
+    # the audit log would show the codes as "[31m".
+    ANSI_SEQUENCE = /\e\[[0-9;]*[A-Za-z]/
+
     # Allowlist of environment variables the subprocess can see.
     ENV_ALLOWLIST = %w[
       PATH HOME LANG LC_ALL LC_CTYPE TZ TMPDIR
@@ -152,6 +156,7 @@ module KamalCli
 
             begin
               out.each_line do |line|
+                line = line.scrub.gsub(ANSI_SEQUENCE, "")
                 append_output(output, line)
 
                 begin
