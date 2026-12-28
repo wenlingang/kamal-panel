@@ -49,7 +49,8 @@
                         <span class="suffix"><%= row.health %></span>
                       <% end %>
                     <% else %>
-                      <strong><%= t(".unreachable") %></strong>
+                      <% badge = Collectors::ContainerCollector.failure_badge([ row.error ]) %>
+                      <strong><%= badge == "unreachable" ? t(".unreachable") : t("statuses.#{badge}") %></strong>
                     <% end %>
                   </td>
                   <td><%= row.error.present? ? tag.small(row.error) : "—" %></td>

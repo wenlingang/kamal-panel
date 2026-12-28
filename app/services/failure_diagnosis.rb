@@ -34,12 +34,12 @@ module FailureDiagnosis
          args: ->(match) { { "user" => match[1].to_s } }),
     rule("ssh_unreachable", /Net::SSH::ConnectionTimeout|Errno::(?:ECONNREFUSED|EHOSTUNREACH|ENETUNREACH|ETIMEDOUT)|Connection refused - connect\(2\)|connect\(2\) for .* \(Errno|getaddrinfo: (?:nodename nor servname|Name or service not known)/i),
 
-    # Docker on the host.
+    # Docker on the host. Docker 28+ says "the docker API" where older versions said "the Docker daemon".
     rule("docker_missing", /docker: (?:command )?not found|Failed to find executable docker|bash: docker:/i,
          command: "curl -fsSL https://get.docker.com | sh"),
-    rule("docker_permission", /permission denied while trying to connect to the Docker daemon/i,
+    rule("docker_permission", /permission denied while trying to connect to the Docker (?:daemon|API)/i,
          command: "sudo usermod -aG docker $USER"),
-    rule("docker_daemon_down", /Cannot connect to the Docker daemon|Is the docker daemon running/i,
+    rule("docker_daemon_down", /Cannot connect to the Docker daemon|failed to connect to the docker API|Is the docker daemon running/i,
          command: "sudo systemctl start docker"),
     rule("disk_full", /no space left on device/i, command: "docker system prune"),
 

@@ -60,7 +60,7 @@ class ManagedAppStatus
 
   def label
     case badge_key
-    when "stale", "unparseable" then I18n.t("statuses.#{badge_key}")
+    when "stale", "unparseable", "docker_unavailable" then I18n.t("statuses.#{badge_key}")
     else self.class.label_for(level)
     end
   end
@@ -72,13 +72,14 @@ class ManagedAppStatus
   end
 
   # Which icon/label variant to show; the CSS tier stays `level`. Within the unreachable tier the
-  # wording follows the actual cause: stale data, or hosts that answered with output we can't read.
+  # wording follows the actual cause: stale data, hosts whose docker refused to answer, or hosts
+  # that answered with output we can't read.
   def badge_key
     return level.to_s unless level == :unreachable
     return "stale" if stale_only?
-    return "unparseable" if only_unparseable_failures?
+    return "unreachable" if missing_configured_hosts.any?
 
-    "unreachable"
+    Collectors::ContainerCollector.failure_badge(observations.reject(&:reachable).map(&:error))
   end
 
   def drift?
@@ -172,6 +173,7 @@ class ManagedAppStatus
           reachable: observation.reachable,
           error: observation.error,
           unparseable_output: unparseable?(observation),
+          docker_problem: Collectors::ContainerCollector.docker_problem_in(observation.error),
           routed: routed_status(observation.host, observation.container_name),
           observed_at: observation.observed_at,
           configured: managed_app.cached_app_hosts.include?(observation.host)
@@ -215,12 +217,6 @@ class ManagedAppStatus
 
     def unreachable?
       observations.any? { |o| !o.reachable } || missing_configured_hosts.any?
-    end
-
-    def only_unparseable_failures?
-      failed = observations.reject(&:reachable)
-      missing_configured_hosts.empty? && failed.any? &&
-        failed.all? { |o| unparseable?(o) }
     end
 
     def unparseable?(observation)

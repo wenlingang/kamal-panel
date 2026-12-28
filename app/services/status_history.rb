@@ -72,9 +72,7 @@ class StatusHistory
     def badge_key(level, round_rows)
       return level.to_s unless level == :unreachable
 
-      failed = round_rows.reject(&:reachable)
-      marker = Collectors::ContainerCollector::UNPARSEABLE_OUTPUT_MARKER
-      failed.all? { |row| row.error.to_s.include?(marker) } ? "unparseable" : "unreachable"
+      Collectors::ContainerCollector.failure_badge(round_rows.reject(&:reachable).map(&:error))
     end
 
     # One query, bounded: the rows of the newest `rounds` distinct observed_at values. The IN

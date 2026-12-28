@@ -63,6 +63,24 @@ class ManagedAppStatusTest < ActiveSupport::TestCase
     assert_equal :unreachable, ManagedAppStatus.new(@app).level
   end
 
+  test "names docker as the problem when every failed host answered but docker didn't" do
+    observe(host: "10.0.0.1", version: "aaaaaaa")
+    collector = Collectors::ContainerCollector
+    {
+      collector.docker_problem_error("docker_daemon_down", "Cannot connect") => "docker_unavailable",
+      collector.unparseable_output_error(1) => "unparseable",
+      "Net::SSH::ConnectionTimeout: x" => "unreachable"
+    }.each do |error, badge|
+      Observation.where(managed_app: @app, host: "10.0.0.2").delete_all
+      Observation.create!(managed_app: @app, host: "10.0.0.2", reachable: false, observed_at: @now, error:)
+
+      status = ManagedAppStatus.new(@app)
+      assert_equal :unreachable, status.level
+      assert_equal badge, status.badge_key
+      assert_equal I18n.t("statuses.#{badge}"), status.label
+    end
+  end
+
   test "never shows ok when data is stale: the 3-second-glance badge must not render 'I could not look' as 'all good'" do
     observe(host: "10.0.0.1", version: "aaaaaaa", observed_at: @now - 1.hour)
     observe(host: "10.0.0.2", version: "aaaaaaa", observed_at: @now - 1.hour)
