@@ -32,6 +32,6 @@ class TotpTest < ActiveSupport::TestCase
 
   test "the provisioning URI carries the secret and issuer" do
     uri = Totp.provisioning_uri("ABCD", account: "a+b@example.com", issuer: "Kamal Panel")
-    assert_equal "otpauth://totp/Kamal%20Panel%3Aa%2Bb%40example.com?secret=ABCD&issuer=Kamal+Panel&algorithm=SHA1&digits=6&period=30", uri
+    assert_equal "otpauth://totp/Kamal%20Panel%3Aa%2Bb%40example.com?secret=ABCD&issuer=Kamal%20Panel&algorithm=SHA1&digits=6&period=30", uri
   end
 end
