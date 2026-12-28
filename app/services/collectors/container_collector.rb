@@ -12,6 +12,25 @@ module Collectors
       "docker ps #{UNPARSEABLE_OUTPUT_MARKER}（#{line_count} 行全部解析失败），详情见日志"
     end
 
+    # docker itself refused to answer, for one of these reasons (FailureDiagnosis keys): the host is
+    # reachable and we know what is wrong with it, so say that instead of "could not be parsed".
+    DOCKER_PROBLEMS = %w[docker_missing docker_permission docker_daemon_down].freeze
+    DOCKER_PROBLEM_ERROR = /\Adocker ps \[(#{DOCKER_PROBLEMS.join("|")})\]/
+
+    def self.docker_problem_error(key, output) = "docker ps [#{key}]: #{output.strip}"
+
+    # The key in a stored observations.error, nil when the error is something else.
+    def self.docker_problem_in(error) = error.to_s[DOCKER_PROBLEM_ERROR, 1]
+
+    # Which wording fits a set of failed observations: "docker_unavailable" or "unparseable" when
+    # every host answered over SSH, else "unreachable".
+    def self.failure_badge(errors)
+      return "docker_unavailable" if errors.all? { |error| docker_problem_in(error) }
+      return "unparseable" if errors.all? { |error| docker_problem_in(error) || error.to_s.include?(UNPARSEABLE_OUTPUT_MARKER) }
+
+      "unreachable"
+    end
+
     # labels flattened into a comma-joined string cannot be reliably split back, and
     # service/destination have no character-set restriction.
     DOCKER_FORMAT_TEMPLATE = '{"name":{{json .Names}},"state":{{json .State}},' \
@@ -66,15 +85,25 @@ module Collectors
       end
 
       def container_rows(host, stdout)
-        lines = stdout.to_s.lines.map(&:strip).reject(&:blank?)
+        stdout = stdout.to_s.scrub # one host's odd bytes must not lose the whole round
+        lines = stdout.lines.map(&:strip).reject(&:blank?)
 
         return [ empty_row(host) ] if lines.empty?
+        if lines.none? { |line| line.start_with?("{") } && (problem = docker_problem(stdout))
+          return [ unreachable_row(host, self.class.docker_problem_error(problem, stdout)) ]
+        end
 
         rows = lines.filter_map { |line| container_row(host, line) }
 
         return [ unparseable_row(host, lines.size) ] if rows.empty?
 
         rows
+      end
+
+      # stderr is merged into stdout, so the reason docker gave is in the output.
+      def docker_problem(stdout)
+        key = FailureDiagnosis.call(stdout)&.fetch("key")
+        key if DOCKER_PROBLEMS.include?(key)
       end
 
       def container_row(host, line)

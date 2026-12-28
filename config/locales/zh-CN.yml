@@ -492,6 +492,10 @@ zh-CN:
       never_collected: 尚未采集
       unparseable: 输出无法解析
       unparseable_detail: 主机可达，但返回的内容读不懂
+      docker_problems:
+        docker_missing: 主机可达，但没有安装 Docker。管理员可以在「操作」页的「维护」里点「初始化主机（安装 Docker）」
+        docker_permission: 主机可达，但 SSH 用户没有权限使用 Docker，需要把它加入主机的 docker 组
+        docker_daemon_down: 主机可达，但 Docker 没有在运行，需要在主机上启动它
       unreachable: 失联
       stale_since: 以下为 %{time}前的状态
       no_history: 无可用的历史状态
@@ -808,6 +812,7 @@ zh-CN:
     unreachable: 机器失联
     stale: 数据过期
     unparseable: 输出无法解析
+    docker_unavailable: Docker 不可用
     unreachable_or_stale: 失联或数据过期
     ok: 正常
     unknown: 尚未采集

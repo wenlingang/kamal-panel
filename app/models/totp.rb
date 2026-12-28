@@ -33,10 +33,11 @@ module Totp
     (now - DRIFT..now + DRIFT).find { |step| ActiveSupport::SecurityUtils.secure_compare(code_for(secret, step), code) }
   end
 
-  # What the QR code holds. Authenticator apps show "issuer (account)".
+  # What the QR code holds. Authenticator apps show "issuer (account)". Spaces must be %20: some apps
+  # show the "+" of form encoding as it is ("Kamal+Panel").
   def provisioning_uri(secret, account:, issuer:)
     label = ERB::Util.url_encode("#{issuer}:#{account}")
-    query = URI.encode_www_form(secret:, issuer:, algorithm: "SHA1", digits: DIGITS, period: STEP)
+    query = URI.encode_www_form(secret:, issuer:, algorithm: "SHA1", digits: DIGITS, period: STEP).gsub("+", "%20")
     "otpauth://totp/#{label}?#{query}"
   end
 

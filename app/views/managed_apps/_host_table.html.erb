@@ -48,6 +48,13 @@
             <%# The machine is in the config but has never been asked — we cannot say "unreachable", which would imply
                 "was once contacted and is now cut off", when the panel never even tried (see Task 11). %>
             <%= t(".never_collected") %>
+          <% elsif row[:docker_problem] %>
+            <%# SSH works, docker on the host doesn't: name the reason and what to do about it. %>
+            <strong><%= t("statuses.docker_unavailable") %></strong>
+            <% if row[:stale_since] %>
+              — <%= t(".stale_since", time: time_ago_in_words(row[:stale_since])) %>
+            <% end %>
+            <br><small><%= t(".docker_problems.#{row[:docker_problem]}") %></small>
           <% elsif row[:unparseable_output] %>
             <%# SSH to the host works, only the docker ps output cannot be understood — this is not "the machine is gone"
                 and must not share a set of copy with true unreachability. This check used to match here with include? against the

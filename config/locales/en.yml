@@ -476,6 +476,10 @@ en:
       never_collected: Not collected yet
       unparseable: Output could not be parsed
       unparseable_detail: The host is reachable, but what it returned could not be understood
+      docker_problems:
+        docker_missing: The host is reachable, but Docker isn't installed. An admin can use "Set up hosts (install Docker)" under Housekeeping on the Actions tab
+        docker_permission: The host is reachable, but the SSH user isn't allowed to use Docker. Add it to the host's docker group
+        docker_daemon_down: The host is reachable, but Docker isn't running. Start it on the host
       unreachable: Unreachable
       stale_since: showing the state from %{time} ago
       no_history: no previous state available
@@ -802,6 +806,7 @@ en:
     unreachable: Host unreachable
     stale: Data stale
     unparseable: Output unreadable
+    docker_unavailable: Docker unavailable
     unreachable_or_stale: Unreachable or stale
     ok: OK
     unknown: Not collected yet

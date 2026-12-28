@@ -20,6 +20,7 @@ module ApplicationHelper
     "unreachable" => "plug",
     "stale" => "clock",
     "unparseable" => "circle-help",
+    "docker_unavailable" => "circle-x",
     "unknown" => "circle-help"
   }.freeze
 
