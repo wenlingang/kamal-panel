@@ -47,6 +47,9 @@ zh-CN:
     rollback_unavailable:
       cause: "有主机上已经没有这个版本的容器，Kamal 没有执行回滚，线上版本没变。"
       fix: "回滚只能切回主机上还留着的旧容器。要回到更早的版本，在「发布」页重新发布那个版本。"
+    accessory_port_unbound:
+      cause: "deploy.yml 里 accessory %{name} 的端口没写绑定地址，Kamal 2.13 起会拒绝整份配置，什么都没有执行。"
+      fix: "把端口写成 \"127.0.0.1:主机端口:容器端口\"（只允许本机访问）或 \"0.0.0.0:主机端口:容器端口\"（对外公开），保存后重试。正在运行的容器要重建该 accessory 后才会按新地址绑定。"
     secret_missing:
       cause: "发布需要密钥 %{name}，但它没有设置。"
       fix: "在面板上的项目副本里，把它加到 .kamal/secrets（或对应 destination 的 secrets 文件），然后重新发布。"

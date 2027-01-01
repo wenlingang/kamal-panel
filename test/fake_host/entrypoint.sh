@@ -24,6 +24,6 @@ chmod 660 /var/run/docker.sock
 
 # Pre-pull the test image so each test doesn't pull it separately
 docker pull busybox:latest >/dev/null 2>&1 || true
-docker pull basecamp/kamal-proxy:v0.10.0 >/dev/null 2>&1 || true
+docker pull basecamp/kamal-proxy:v0.10.5 >/dev/null 2>&1 || true
 
 exec /usr/sbin/sshd -D -e

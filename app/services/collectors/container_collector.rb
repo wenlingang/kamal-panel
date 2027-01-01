@@ -138,8 +138,11 @@ module Collectors
         status.to_s[/\((healthy|unhealthy|health: starting)\)/, 1]
       end
 
+      # Every row carries every column: insert_all! wants the same keys in each, and one unreachable
+      # host must not lose the round for the others.
       def base_row(host)
-        { managed_app_id: managed_app.id, host: host, reachable: true,
+        { managed_app_id: managed_app.id, host: host, reachable: true, error: nil,
+          role: nil, container_name: nil, version: nil, docker_status: nil, health: nil,
           observed_at: observed_at, created_at: observed_at }
       end
 

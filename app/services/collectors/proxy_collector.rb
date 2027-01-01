@@ -2,7 +2,11 @@ require "json"
 
 module Collectors
   class ProxyCollector
-    COMMAND = "docker exec kamal-proxy kamal-proxy list --json".freeze
+    # Kamal registers a target by container ID ("791f079fc67b:80"), the panel knows containers by name,
+    # so the running containers come along, marked, to translate one into the other.
+    CONTAINER_MARKER = "panel-container=".freeze
+    COMMAND = "docker ps --format '#{CONTAINER_MARKER}{{.ID}} {{.Names}}' 2>/dev/null; " \
+              "docker exec kamal-proxy kamal-proxy list --json".freeze
 
     def self.call(managed_app)
       new(managed_app).call
@@ -41,17 +45,26 @@ module Collectors
 
       def rows_for(host, result)
         return [ unreachable_row(host, result.error) ] if result.error
-        return [ empty_row(host) ] if result.stdout.blank?
 
-        parsed = safe_parse(json_payload(result.stdout))
+        names, stdout = split_container_names(result.stdout)
+        return [ empty_row(host) ] if stdout.blank?
 
-        return [ unrecognized_row(host, result.stdout) ] unless recognized_shape?(parsed)
+        parsed = safe_parse(json_payload(stdout))
+
+        return [ unrecognized_row(host, stdout) ] unless recognized_shape?(parsed)
 
         entries = entries_for(parsed).select { |entry| belongs_to_this_app?(entry) }
 
         return [ empty_row(host) ] if entries.empty?
 
-        entries.map { |entry| row(host, entry) }
+        entries.map { |entry| row(host, entry, names) }
+      end
+
+      # { "791f079fc67b" => "blog-web-production-abc1234" } and the output without those lines.
+      def split_container_names(stdout)
+        marked, rest = stdout.to_s.lines.partition { |line| line.start_with?(CONTAINER_MARKER) }
+        pairs = marked.map { |line| line.delete_prefix(CONTAINER_MARKER).split }
+        [ pairs.select { |pair| pair.size == 2 }.to_h, rest.join ]
       end
 
       # kamal-proxy occasionally writes a line to stderr on the happy path (already merged into
@@ -123,10 +136,18 @@ module Collectors
         value["state"] || value["State"]
       end
 
-      def row(host, entry)
+      # A target that isn't a known ID (registered by name, or its container is gone) stays as it is.
+      def named_targets(entry, names)
+        Array(target_of(entry)).map do |target|
+          container, port = target.to_s.split(":", 2)
+          [ names.fetch(container, container), port ].compact.join(":")
+        end
+      end
+
+      def row(host, entry, names)
         base_row(host).merge(
           service_name: service_name_of(entry),
-          target: Array(target_of(entry)).join(", ").presence,
+          target: named_targets(entry, names).join(", ").presence,
           state: state_of(entry),
           raw: raw_json(entry)
         )
@@ -136,8 +157,10 @@ module Collectors
         entry[:name] ? JSON.generate({ entry[:name] => entry[:value] }) : JSON.generate(entry[:value])
       end
 
+      # Every row carries every column: insert_all! wants the same keys in each.
       def base_row(host)
-        { managed_app_id: managed_app.id, host: host, reachable: true,
+        { managed_app_id: managed_app.id, host: host, reachable: true, error: nil,
+          service_name: nil, target: nil, state: nil, raw: nil,
           observed_at: observed_at, created_at: observed_at }
       end
 

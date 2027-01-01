@@ -9,6 +9,11 @@ namespace :deploy_config do
     path = Rails.root.join("config/deploy.yml")
     config = Kamal::ConfigParser.call(yaml: path.read)
 
+    # The parser only reports these; Kamal itself would refuse the file.
+    if config.unbound_accessory_ports.any?
+      abort "config/deploy.yml 里 accessory #{config.unbound_accessory_ports.pluck(:accessory).join("、")} 的端口没写绑定地址"
+    end
+
     puts "config/deploy.yml 解析通过"
     puts "  service:  #{config.service}"
     puts "  roles:    #{config.role_names.join(', ')}"

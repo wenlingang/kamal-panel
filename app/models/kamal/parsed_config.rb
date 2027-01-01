@@ -3,7 +3,8 @@
 class Kamal::ParsedConfig
   attr_reader :minimum_proxy_version, :service, :destination, :roles, :app_hosts, :primary_host,
               :registry_server, :registry_password_env, :registry_username, :ssh_options,
-              :image, :repository, :accessories, :aliases, :secret_names
+              :image, :repository, :accessories, :aliases, :secret_names,
+              :unbound_accessory_ports
 
   def initialize(attributes)
     @service               = attributes.fetch("service")
@@ -26,6 +27,9 @@ class Kamal::ParsedConfig
     # [{ name:, command:, shadowed: }], the raw aliases: section (see #alias_refusal).
     @aliases               = Array(attributes["aliases"]).map(&:symbolize_keys)
     @secret_names          = Array(attributes["secret_names"])
+    # [{ accessory:, port:, key: }], published ports without a bind address. Kamal 2.13+ refuses to
+    # run any command on such a config, though the panel can still read it.
+    @unbound_accessory_ports = Array(attributes["unbound_accessory_ports"]).map(&:symbolize_keys)
   end
 
   def role_names

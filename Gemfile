@@ -51,7 +51,7 @@ gem "bootsnap", require: false
 # rather than waiting for users to report "the panel is totally broken after upgrading Kamal" (main
 # design §9.4). Day-to-day development and the main test job never set this variable, and use the
 # default constraint below and the version pinned in Gemfile.lock.
-gem "kamal", ENV.fetch("KAMAL_GEM_VERSION", "~> 2.12"), require: false
+gem "kamal", ENV.fetch("KAMAL_GEM_VERSION", "~> 2.13"), require: false
 
 # Add HTTP asset caching/compression and X-Sendfile acceleration to Puma
 # [https://github.com/basecamp/thruster/]

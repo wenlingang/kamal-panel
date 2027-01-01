@@ -50,6 +50,25 @@ class Kamal::ConfigParserTest < ActiveSupport::TestCase
     ENV.delete("KAMAL_PANEL_TEST_SECRET")
   end
 
+  # Kamal 2.13 refuses such a config; the panel must still be able to read it, or collection, alerts
+  # and backups stop for every app saved before the upgrade.
+  test "accessory ports without a bind address are reported, not refused" do
+    skip "Kamal before 2.13 accepts these ports" if Gem.loaded_specs["kamal"].version < Gem::Version.new("2.13")
+
+    yaml = YAML.load(simple_yaml).merge("accessories" => {
+      "db" => { "image" => "mysql:8", "host" => "127.0.0.1", "port" => 3306 },
+      "cache" => { "image" => "redis:7", "host" => "127.0.0.1", "port" => "127.0.0.1:6379:6379",
+                   "options" => { "publish" => [ "8001:8001" ] } },
+      "search" => { "image" => "search:1", "host" => "127.0.0.1", "port" => "0.0.0.0:7700:7700" }
+    }).to_yaml
+
+    parsed = Kamal::ConfigParser.call(yaml:, destination: "production")
+
+    assert_equal %w[db cache search], parsed.accessory_names
+    assert_equal [ { accessory: "db", port: "3306", key: "port" },
+                   { accessory: "cache", port: "8001:8001", key: "options/publish" } ], parsed.unbound_accessory_ports
+  end
+
   test "invalid YAML raises ParseError instead of crashing" do
     error = assert_raises(Kamal::ConfigParser::ParseError) do
       Kamal::ConfigParser.call(yaml: "这不是合法的 deploy 配置")

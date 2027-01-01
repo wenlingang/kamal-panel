@@ -4,7 +4,7 @@ require "shellwords"
 module FakeHost
   NODES = { "node-1" => 2201, "node-2" => 2202 }.freeze
   KEY_PATH = Rails.root.join("test/fake_host/id_ed25519")
-  PROXY_IMAGE = "basecamp/kamal-proxy:v0.10.0".freeze
+  PROXY_IMAGE = "basecamp/kamal-proxy:v0.10.5".freeze
 
   class NotReady < StandardError; end
 

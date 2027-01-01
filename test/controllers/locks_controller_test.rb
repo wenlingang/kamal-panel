@@ -41,6 +41,16 @@ class LocksControllerTest < ActionDispatch::IntegrationTest
     assert_select "#action-group-housekeeping button", text: I18n.t("managed_apps.actions_panel.housekeeping.prune")
   end
 
+  test "an accessory port Kamal refuses is named above the buttons" do
+    skip "Kamal before 2.13 accepts these ports" if Gem.loaded_specs["kamal"].version < Gem::Version.new("2.13")
+
+    @managed_app.update_column(:config_yaml, @managed_app.config_yaml.sub("image: postgres:16", "image: postgres:16\n    port: 5432"))
+    sign_in_as users(:two)
+    get managed_app_path(@managed_app, tab: "actions")
+
+    assert_select ".callout-warn li", text: I18n.t("managed_apps.actions_panel.unbound_ports.item", accessory: "db", port: "5432")
+  end
+
   test "locked: mutating buttons are disabled, the holder is shown, force unlock is offered" do
     give_ssh_key
     sign_in_as users(:two)
