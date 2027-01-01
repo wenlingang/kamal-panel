@@ -28,6 +28,7 @@ zh-CN:
       config_broken: "%{app}：deploy.yml 无法解析，面板看不到也操作不了它"
       no_ssh_key: "%{app} 没有配置 SSH 私钥：无法执行操作、采集指标、查看日志或备份"
       backup_failed: "%{app} 的 %{accessory} 备份一直失败"
+      proxy_too_old: "主机 %{host} 的 kamal-proxy 是 %{version}，低于 Kamal 要求的 %{minimum}，升级代理前不能发布"
       backup_overdue: "%{app} 的 %{accessory} 已超过两个周期没有成功备份"
       cert_expiring: "%{host} 的证书 %{days} 天后到期"
       backup_destination_failing: "备份存储 %{name} 最近一次检查失败"

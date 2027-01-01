@@ -33,7 +33,7 @@ class AttentionItems
   def find(key) = all.find { |item| item.key == key }
 
   def all
-    @all ||= (app_items + backup_items + certificate_items + settings_items).compact
+    @all ||= (app_items + proxy_items + backup_items + certificate_items + settings_items).compact
   end
 
   private
@@ -76,6 +76,21 @@ class AttentionItems
         else
           []
         end
+      end
+    end
+
+    # One per host, not per app: every app on the host shares its kamal-proxy.
+    def proxy_items
+      outdated = apps.select { |app| app.last_poll_error.blank? }.flat_map do |app|
+        ManagedAppStatus.new(app).outdated_proxies.map { |proxy| proxy.merge(app:) }
+      rescue Kamal::ConfigParser::ParseError
+        []
+      end
+
+      outdated.uniq { |proxy| proxy[:host] }.map do |proxy|
+        item("proxy_too_old:#{proxy[:host]}:#{proxy[:minimum]}", :warning, "proxy_too_old", nil,
+             routes.managed_app_path(proxy[:app], tab: "actions", anchor: "action-group-proxy"),
+             **proxy.slice(:host, :version, :minimum))
       end
     end
 

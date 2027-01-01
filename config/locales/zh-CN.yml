@@ -515,6 +515,10 @@ zh-CN:
       observation: 观测
       not_received: 未收到
       unverified: 未验证
+    outdated_proxies:
+      title: "这些主机上的 kamal-proxy 低于当前 Kamal 要求的 %{minimum}，现在发布会被拒绝："
+      fix: "先由管理员在「操作」页的「代理」里执行「重建并升级代理」，每台主机上所有应用的请求会中断片刻。如果 deploy.yml 的 proxy.run.version 写了旧版本，要先改掉。"
+      link: "去升级代理"
     deploy_reporting:
       title: 部署上报
       intro_html: 可选增强：在你自己项目的 <code>.kamal/hooks/</code> 里放两段 curl，面板就能显示"谁在什么时候部署了哪一版"，并在上报与实际观测矛盾时告警。不配也不影响面板的其他功能。面板挂掉或变慢也不会拖累你的部署——脚本自带 5 秒超时和失败兜底。

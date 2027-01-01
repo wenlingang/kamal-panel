@@ -266,6 +266,7 @@
     <h3><%= t("managed_apps.actions_panel.proxy.title") %></h3>
     <p class="affected-scope"><%= t("managed_apps.actions_panel.scope_hosts", hosts: list.(config.app_hosts)) %></p>
   </div>
+  <%= render "managed_apps/outdated_proxies", managed_app: managed_app, link: false %>
   <p class="hint"><%= t("managed_apps.actions_panel.proxy.explain") %></p>
   <%# kamal-proxy is shared by every app on the host: the warning names that blast radius before the typed name. %>
   <%= render "managed_apps/confirm_name_action", managed_app: managed_app, name: "proxy_restart",

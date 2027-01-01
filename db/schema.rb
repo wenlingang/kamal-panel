@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_27_060000) do
+ActiveRecord::Schema[8.1].define(version: 2027_01_01_040000) do
   create_table "alert_events", force: :cascade do |t|
     t.integer "alert_rule_id", null: false
     t.datetime "created_at", null: false
@@ -455,6 +455,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_060000) do
     t.string "host", null: false
     t.integer "managed_app_id", null: false
     t.datetime "observed_at", null: false
+    t.string "proxy_version"
     t.text "raw"
     t.boolean "reachable", default: true, null: false
     t.string "service_name"

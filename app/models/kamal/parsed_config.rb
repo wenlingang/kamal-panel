@@ -1,7 +1,7 @@
 # A value object under the Kamal namespace.
 # The parse result is computed fresh every time (spec 5.1).
 class Kamal::ParsedConfig
-  attr_reader :service, :destination, :roles, :app_hosts, :primary_host,
+  attr_reader :minimum_proxy_version, :service, :destination, :roles, :app_hosts, :primary_host,
               :registry_server, :registry_password_env, :registry_username, :ssh_options,
               :image, :repository, :accessories, :aliases, :secret_names
 
@@ -11,6 +11,7 @@ class Kamal::ParsedConfig
     @roles                 = attributes.fetch("roles").map(&:symbolize_keys)
     @app_hosts             = attributes.fetch("app_hosts")
     @primary_host          = attributes["primary_host"]
+    @minimum_proxy_version = attributes["minimum_proxy_version"]
     @registry_server       = attributes["registry_server"]
     @registry_password_env = attributes["registry_password_env"]
     # Literal usernames only (nil for a secret reference); read by RegistryProbe.
@@ -50,6 +51,11 @@ class Kamal::ParsedConfig
     return nil unless proxy.is_a?(Hash)
 
     { hosts: Array(proxy["hosts"]), ssl: proxy["ssl"] == true, path_prefixes: Array(proxy["path_prefixes"]) }
+  end
+
+  # The hosts of the roles that run behind kamal-proxy.
+  def proxy_hosts
+    roles.select { |role| proxy_for(role) }.flat_map { |role| role[:hosts] }.uniq
   end
 
   # The domains kamal-proxy routes to this app, from proxy.hosts / proxy.host of every role:

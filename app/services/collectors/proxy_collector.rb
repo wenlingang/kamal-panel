@@ -8,13 +8,20 @@ module Collectors
       new(managed_app).call
     end
 
+    # From the container's image, like Kamal's own check: kamal-proxy before v0.10 has no version command.
+    IMAGE_MARKER = "panel-proxy-image=".freeze
+    IMAGE_COMMAND = "docker inspect kamal-proxy --format '#{IMAGE_MARKER}{{.Config.Image}}' 2>/dev/null".freeze
+
     def initialize(managed_app)
       @managed_app = managed_app
       @observed_at = Time.current
     end
 
     def call
-      rows = results.flat_map { |host, result| rows_for(host, result) }
+      rows = results.flat_map do |host, result|
+        version = take_proxy_version!(result)
+        rows_for(host, result).each { |row| row[:proxy_version] = version }
+      end
 
       ProxyTarget.insert_all!(rows) if rows.any?
       rows.size
@@ -29,7 +36,7 @@ module Collectors
         hosts = managed_app.app_hosts.select { |host| CollectionSettings.current.for_host(host).proxy }
         return {} if hosts.empty?
 
-        SshSession.new(managed_app).capture_many(hosts) { COMMAND }
+        SshSession.new(managed_app).capture_many(hosts) { "#{IMAGE_COMMAND}; #{COMMAND}" }
       end
 
       def rows_for(host, result)
@@ -71,6 +78,14 @@ module Collectors
         when Hash  then parsed.map { |name, value| { name: name, value: value } }
         when Array then parsed.map { |value| { name: nil, value: value } }
         end
+      end
+
+      # Reads the version off the image line and removes that line, so the rest is the proxy's answer
+      # alone. "basecamp/kamal-proxy:v0.10.5" -> "v0.10.5"; nil for a tag that isn't a version.
+      def take_proxy_version!(result)
+        marked, rest = result.stdout.to_s.lines.partition { |line| line.start_with?(IMAGE_MARKER) }
+        result.stdout = rest.join unless result.stdout.nil?
+        marked.first.to_s.strip[/:(v?\d+(?:\.\d+)+[\w.-]*)(?:@|\z)/, 1]
       end
 
       def belongs_to_this_app?(entry)
