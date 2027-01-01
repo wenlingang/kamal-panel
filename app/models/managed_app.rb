@@ -343,7 +343,10 @@ class ManagedApp < ApplicationRecord
     # Only when the config itself changes: an app saved before Kamal 2.13 may still hold such a port,
     # and editing its name or key must keep working. The page and the attention list name it instead.
     def accessory_ports_must_be_bound
-      return unless config_yaml_changed? || destination_config_yaml_changed? || destination_changed?
+      # Normalized like the config history: the form submits CRLF and "" where Git gave LF and nil.
+      return unless new_record? || %w[config_yaml destination_config_yaml destination].any? do |field|
+        ConfigVersion.normalize(attribute_in_database(field)) != ConfigVersion.normalize(public_send(field))
+      end
       return if config_yaml.blank? || errors[:config_yaml].any? || errors[:destination].any?
 
       parsed_config.unbound_accessory_ports.each do |unbound|

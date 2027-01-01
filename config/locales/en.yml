@@ -356,7 +356,7 @@ en:
       unbound_ports:
         title: "deploy.yml publishes a port without a bind address. Kamal 2.13 and later refuse to run with it, so every operation below will fail."
         item: "Accessory %{accessory}: port \"%{port}\""
-        fix: "Write \"127.0.0.1:HOST_PORT:CONTAINER_PORT\" to keep it private, or \"0.0.0.0:HOST_PORT:CONTAINER_PORT\" to keep it public (which is what it was without an address). The running container is not affected; the new address applies once the accessory is rebooted."
+        fix: "Write \"127.0.0.1:HOST_PORT:CONTAINER_PORT\" to keep it private, or \"0.0.0.0:HOST_PORT:CONTAINER_PORT\" to keep it public (which is what it was without an address). The running container is not affected; the new address applies once the accessory is rebooted. If the config comes from the repository, change the file there too."
       audited: These operations change production state and are all recorded in the audit log.
       no_permission: You can see this, but you don't have permission to operate this app, so the buttons are disabled.
       scope: Affects %{roles} on %{hosts}.

@@ -49,6 +49,21 @@ class Collectors::ProxyCollectorTest < ExecutionLayerTest
     assert_predicate target.raw, :present?
   end
 
+  # What Kamal itself does: the target it registers is the container's ID, not its name.
+  test "a target registered by container ID is stored under the container's name" do
+    name = FakeHost.seed_container(node: "node-1", service: "blog", role: "web",
+                                   destination: "production", version: "aaaaaaa")
+    id = FakeHost.ssh("node-1", "docker ps -q --filter name=#{name}").strip
+    FakeHost.proxy_deploy(node: "node-1", service: "blog-web-production", target: "#{id}:80")
+
+    app = build_app
+    Collectors::ContainerCollector.call(app)
+    Collectors::ProxyCollector.call(app)
+
+    assert_equal "#{name}:80", ProxyTarget.where(managed_app: app).order(:id).last.target
+    assert_equal [ true ], ManagedAppStatus.new(app).host_rows.map { |row| row[:routed] }
+  end
+
   private
     def with_stubbed_stdout(app, stdout)
       fake_session = Object.new

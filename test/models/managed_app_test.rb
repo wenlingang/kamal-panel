@@ -27,6 +27,8 @@ class ManagedAppTest < ActiveSupport::TestCase
     app.save!(validate: false)
     app = ManagedApp.find(app.id)
     assert app.update(name: "renamed"), app.errors.full_messages.join
+    assert app.update(name: "renamed again", config_yaml: unbound.gsub("\n", "\r\n"), destination_config_yaml: ""),
+           app.errors.full_messages.join
     assert_equal [ "127.0.0.1" ], app.app_hosts
     refute app.update(config_yaml: "#{unbound}# edited\n")
     assert app.update(config_yaml: unbound.sub("3306:3306", "127.0.0.1:3306:3306")), app.errors.full_messages.join
