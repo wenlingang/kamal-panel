@@ -31,7 +31,7 @@ class Collectors::MixedHostsTest < ActiveSupport::TestCase
 
   test "old, new and unreachable kamal-proxies in one round" do
     routes = { "blog-web-production" => { "targets" => [ "791f079fc67b:80" ], "state" => "running" } }.to_json
-    with_results([ result("10.0.0.1", stdout: "panel-container=791f079fc67b blog-web-production-abc1234\n#{routes}\n"),
+    with_results([ result("10.0.0.1", stdout: "panel-container=0123456789ab \npanel-container=791f079fc67b blog-web-production-abc1234\n#{routes}\n"),
                    result("10.0.0.2", stdout: "Error: unknown flag: --json\n"),
                    result("10.0.0.3", error: "timeout") ].to_h) do
       Collectors::ProxyCollector.call(@app)

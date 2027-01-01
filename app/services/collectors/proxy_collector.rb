@@ -56,7 +56,8 @@ module Collectors
       # { "791f079fc67b" => "blog-web-production-abc1234" } and the output without those lines.
       def split_container_names(stdout)
         marked, rest = stdout.to_s.lines.partition { |line| line.start_with?(CONTAINER_MARKER) }
-        [ marked.to_h { |line| line.delete_prefix(CONTAINER_MARKER).strip.split(" ", 2) }, rest.join ]
+        pairs = marked.map { |line| line.delete_prefix(CONTAINER_MARKER).split }
+        [ pairs.select { |pair| pair.size == 2 }.to_h, rest.join ]
       end
 
       # kamal-proxy occasionally writes a line to stderr on the happy path (already merged into
