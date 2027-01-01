@@ -18,6 +18,18 @@ class AttentionItemsTest < ActiveSupport::TestCase
     assert_includes keys, "no_alert_rules"
   end
 
+  test "a config Kamal refuses over an accessory port is flagged" do
+    skip "Kamal before 2.13 accepts these ports" if Gem.loaded_specs["kamal"].version < Gem::Version.new("2.13")
+
+    key = "accessory_port_unbound:#{@app.id}"
+    assert_not_includes AttentionItems.new(@admin).items.map(&:key), key
+
+    @app.update_column(:config_yaml, @app.config_yaml.sub("image: postgres:16", "image: postgres:16\n    port: 5432"))
+    item = AttentionItems.new(@admin).items.find { |i| i.key == key }
+    assert_equal :critical, item.severity
+    assert_includes item.message, "db"
+  end
+
   test "a dismissed item stays hidden until the problem starts again" do
     item = AttentionItems.new(@admin).items.find { |i| i.key == "no_ssh_key:#{@app.id}" }
     DismissedIssue.create!(issue_key: item.key, since: item.since)

@@ -47,6 +47,9 @@ en:
     rollback_unavailable:
       cause: "A host no longer has this version's container, so Kamal didn't roll back; what's live hasn't changed."
       fix: "A rollback only switches to an old container still on the hosts. To go back further, deploy that version again from the Deploy tab."
+    accessory_port_unbound:
+      cause: "Accessory %{name} in deploy.yml publishes a port without a bind address. Kamal 2.13 and later refuse the whole config, so nothing ran."
+      fix: "Write the port as \"127.0.0.1:HOST_PORT:CONTAINER_PORT\" (private) or \"0.0.0.0:HOST_PORT:CONTAINER_PORT\" (public), save and try again. The running container takes the new address once the accessory is rebooted."
     secret_missing:
       cause: "The deploy needs the secret %{name}, and it isn't set."
       fix: "Add it to .kamal/secrets (or the destination's secrets file) on the panel's copy of the project, then deploy again."

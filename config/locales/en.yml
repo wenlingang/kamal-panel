@@ -63,6 +63,7 @@ en:
               invalid_format: must be a short identifier (letters, digits, underscores, hyphens, at most 63 characters) with no path separators or dots — a destination is not a path
             config_yaml:
               unparseable: 'cannot be parsed: %{reason}'
+              accessory_port_unbound: 'has accessory %{accessory} publishing port "%{port}" without a bind address, which Kamal 2.13 and later refuse. Write "127.0.0.1:HOST_PORT:CONTAINER_PORT" to keep it private, or "0.0.0.0:HOST_PORT:CONTAINER_PORT" to make it public'
             ssh_credential:
               invalid_key: 'SSH key: %{reason}'
             kamal_hooks:
@@ -352,6 +353,10 @@ en:
       deploy_new: Deploy a new version
     actions_panel:
       parse_error: The config can't be parsed, so operations are disabled.
+      unbound_ports:
+        title: "deploy.yml publishes a port without a bind address. Kamal 2.13 and later refuse to run with it, so every operation below will fail."
+        item: "Accessory %{accessory}: port \"%{port}\""
+        fix: "Write \"127.0.0.1:HOST_PORT:CONTAINER_PORT\" to keep it private, or \"0.0.0.0:HOST_PORT:CONTAINER_PORT\" to keep it public (which is what it was without an address). The running container is not affected; the new address applies once the accessory is rebooted."
       audited: These operations change production state and are all recorded in the audit log.
       no_permission: You can see this, but you don't have permission to operate this app, so the buttons are disabled.
       scope: Affects %{roles} on %{hosts}.

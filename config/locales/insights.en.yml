@@ -28,6 +28,7 @@ en:
     items:
       config_broken: "%{app}: deploy.yml can't be parsed, so the panel can't see or act on it"
       no_ssh_key: "%{app} has no SSH key: no actions, metrics, logs or backups"
+      accessory_port_unbound: "%{app}: accessory %{accessories} publishes a port without a bind address, so Kamal refuses to deploy, restart or roll back"
       backup_failed: "Backups of %{accessory} (%{app}) are failing"
       backup_overdue: "Backups of %{accessory} (%{app}) haven't succeeded for over two periods"
       cert_expiring: "The certificate of %{host} expires in %{days} days"

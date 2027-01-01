@@ -12,6 +12,26 @@ class ManagedAppTest < ActiveSupport::TestCase
     assert_match(/无法解析/, app.errors[:config_yaml].join)
   end
 
+  test "a new config may not publish an accessory port without a bind address, an old one stays editable" do
+    skip "Kamal before 2.13 accepts these ports" if Gem.loaded_specs["kamal"].version < Gem::Version.new("2.13")
+
+    unbound = YAML.load(valid_yaml).merge(
+      "accessories" => { "db" => { "image" => "mysql:8", "host" => "127.0.0.1", "port" => "3306:3306" } }
+    ).to_yaml
+    app = ManagedApp.new(name: "blog", config_yaml: unbound, destination: "production")
+
+    refute app.valid?
+    assert_match(/accessory db.*3306:3306.*127\.0\.0\.1/, app.errors[:config_yaml].join)
+
+    # Saved before the panel moved to Kamal 2.13.
+    app.save!(validate: false)
+    app = ManagedApp.find(app.id)
+    assert app.update(name: "renamed"), app.errors.full_messages.join
+    assert_equal [ "127.0.0.1" ], app.app_hosts
+    refute app.update(config_yaml: "#{unbound}# edited\n")
+    assert app.update(config_yaml: unbound.sub("3306:3306", "127.0.0.1:3306:3306")), app.errors.full_messages.join
+  end
+
   # --- destination ends up as part of a filename used to build a path, see the same-named
   # comment in Kamal::ConfigParser; here we only test ManagedApp's own responsibility:
   # block invalid destinations at the outermost layer and give a user-readable error,

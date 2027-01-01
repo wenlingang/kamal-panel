@@ -45,6 +45,7 @@ class ManagedApp < ApplicationRecord
   validates :public_name, presence: { message: :required_when_public },
                           if: -> { public_status? && (will_save_change_to_public_status? || will_save_change_to_public_name?) }
   validate :config_yaml_must_parse
+  validate :accessory_ports_must_be_bound
   validate :ssh_credential_must_be_valid
   validate :kamal_hooks_must_be_valid
   validate :registry_secret_must_not_collide
@@ -65,10 +66,10 @@ class ManagedApp < ApplicationRecord
   validates :config_path, format: { with: %r{\A(?:(?!\.+/)[\w.-]+/)*[\w-][\w.-]*\.ya?ml\z}, message: :invalid_format }
   validates :git_branch, format: { with: %r{\A[\w.][\w./-]*\z}, message: :invalid_format }, allow_blank: true
 
-  # All call sites of run_hook in Kamal 2.12.0 (lib/kamal/cli/**).
+  # All call sites of run_hook in Kamal 2.13.0 (lib/kamal/cli/**).
   KAMAL_HOOK_NAMES = %w[
     docker-setup pre-build pre-connect pre-deploy post-deploy
-    pre-app-boot post-app-boot pre-proxy-reboot post-proxy-reboot
+    pre-app-boot post-app-boot pre-app-remove post-app-remove pre-proxy-reboot post-proxy-reboot
   ].freeze
 
   # The panel never touches the source code, so apart from it writing these two into the temp
@@ -337,6 +338,17 @@ class ManagedApp < ApplicationRecord
       # (persisted column); content like that in design 13 §2.1 is always kept as-is. Only the
       # prefix is translated here: the reason arrives already translated from Kamal::ConfigParser.
       errors.add(:config_yaml, :unparseable, reason: e.message)
+    end
+
+    # Only when the config itself changes: an app saved before Kamal 2.13 may still hold such a port,
+    # and editing its name or key must keep working. The page and the attention list name it instead.
+    def accessory_ports_must_be_bound
+      return unless config_yaml_changed? || destination_config_yaml_changed? || destination_changed?
+      return if config_yaml.blank? || errors[:config_yaml].any? || errors[:destination].any?
+
+      parsed_config.unbound_accessory_ports.each do |unbound|
+        errors.add(:config_yaml, :accessory_port_unbound, accessory: unbound[:accessory], port: unbound[:port])
+      end
     end
 
     def ssh_credential_must_be_valid

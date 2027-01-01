@@ -8,6 +8,18 @@
 <% locked = lock[:state] == :locked %>
 <% list = ->(items) { joined_list(items, empty: "—") } %>
 
+<% if config.unbound_accessory_ports.any? %>
+  <div class="callout callout-warn deploy-verification-callout" role="alert">
+    <p><strong><%= t("managed_apps.actions_panel.unbound_ports.title") %></strong></p>
+    <ul>
+      <% config.unbound_accessory_ports.each do |unbound| %>
+        <li><%= t("managed_apps.actions_panel.unbound_ports.item", accessory: unbound[:accessory], port: unbound[:port]) %></li>
+      <% end %>
+    </ul>
+    <p><%= t("managed_apps.actions_panel.unbound_ports.fix") %></p>
+  </div>
+<% end %>
+
 <div class="action-status">
   <% case lock[:state] %>
   <% when :no_key %>

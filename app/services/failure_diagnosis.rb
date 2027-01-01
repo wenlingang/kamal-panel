@@ -53,6 +53,8 @@ module FailureDiagnosis
     rule("rollback_unavailable", Actions::Rollback::UNAVAILABLE),
 
     # Configuration and secrets.
+    rule("accessory_port_unbound", %r{accessories/(\S+?): \S+ "[^"]*" must name a bind address},
+         args: ->(match) { { "name" => match[1].to_s } }),
     rule("secret_missing", /Secret ['"]?([\w.-]+)['"]? not found|missing secret[: ]+['"]?([\w.-]+)|KeyError.*key not found: :?"?([A-Z][A-Z0-9_]+)/i,
          args: ->(match) { { "name" => match.captures.compact.first.to_s } }),
 

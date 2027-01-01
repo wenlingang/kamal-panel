@@ -55,9 +55,24 @@ class AttentionItems
           (item("config_broken:#{app.id}", :critical, "config_broken", app.first_poll_error_at,
                 routes.managed_app_path(app), app: app.name) if app.last_poll_error.present?),
           (item("no_ssh_key:#{app.id}", :warning, "no_ssh_key", app.created_at,
-                routes.edit_managed_app_path(app), app: app.name) if app.ssh_credential_id.nil?)
+                routes.edit_managed_app_path(app), app: app.name) if app.ssh_credential_id.nil?),
+          unbound_port_item(app)
         ]
       end
+    end
+
+    # Kamal refuses every command on such a config, and nothing else says so until someone needs a
+    # rollback.
+    def unbound_port_item(app)
+      return if app.last_poll_error.present?
+
+      names = app.parsed_config.unbound_accessory_ports.pluck(:accessory).uniq
+      return if names.empty?
+
+      item("accessory_port_unbound:#{app.id}", :critical, "accessory_port_unbound", nil,
+           routes.managed_app_path(app, tab: "actions"), app: app.name, accessories: names.join(", "))
+    rescue Kamal::ConfigParser::ParseError
+      nil
     end
 
     def backup_items

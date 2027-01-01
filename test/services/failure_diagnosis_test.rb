@@ -13,6 +13,7 @@ class FailureDiagnosisTest < ActiveSupport::TestCase
       "Error response from daemon: manifest for ghcr.io/acme/blog:abc123 not found: manifest unknown" => "image_missing",
       "docker stderr: Error response from daemon: failed to resolve reference \"ghcr.io/acme/blog:abc123\": ghcr.io/acme/blog:abc123: not found" => "image_missing",
       "The app version 'abc123' is not available as a container (use 'kamal app containers' for available versions)" => "rollback_unavailable",
+      "ERROR (Kamal::ConfigurationError): accessories/db: port \"3306\" must name a bind address — \"127.0.0.1:PORT:PORT\" to keep it private" => "accessory_port_unbound",
       "write /var/lib/docker/tmp: no space left on device" => "disk_full",
       "Bind for 0.0.0.0:5432 failed: port is already allocated" => "port_in_use",
       "bash: docker: command not found" => "docker_missing",

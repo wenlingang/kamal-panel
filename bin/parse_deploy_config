@@ -95,6 +95,19 @@ begin
 
   require "kamal"
 
+  # Kamal 2.13 refuses a whole deploy.yml when an accessory port has no bind address. Every kamal
+  # command will refuse it too, but the panel only reads here: collection, alerts, logs and backups
+  # go over plain SSH and must not stop for an app that runs fine. So note the port and go on; the
+  # parent reports it and refuses it in a config being saved (ManagedApp). Kamal before 2.13 never
+  # calls this method.
+  unbound_ports = []
+  Kamal::Configuration::Accessory.prepend(Module.new do
+    define_method(:require_bind_host!) do |port, key|
+      unbound_ports << { accessory: name.to_s, port: port.to_s, key: key.to_s }
+    end
+    private :require_bind_host!
+  end)
+
   # version must be passed explicitly: otherwise Kamal::Configuration#version falls back to
   # git_version and shells out to git, and the panel's environment has no git repo for the user's
   # app.
@@ -143,6 +156,7 @@ begin
     registry_password_env: registry_password_env(config),
     registry_username: registry_username(config),
     secret_names: secret_names(config),
+    unbound_accessory_ports: unbound_ports,
     # Hand over only the raw string from the ssh: section; never construct objects such as
     # Net::SSH::Proxy::Jump here. This script's output has to cross the JSON boundary back to the
     # parent, and any object would be implicitly #to_s'd into a meaningless string like

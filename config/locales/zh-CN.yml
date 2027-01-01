@@ -58,6 +58,7 @@ zh-CN:
               invalid_format: 只能是简短的标识符（字母、数字、下划线、连字符，最多 63 个字符），不能包含路径分隔符或点——destination 不是路径
             config_yaml:
               unparseable: "无法解析：%{reason}"
+              accessory_port_unbound: "里 accessory %{accessory} 的端口 \"%{port}\" 没写绑定地址，Kamal 2.13 起会拒绝整份配置。写成 \"127.0.0.1:主机端口:容器端口\" 只允许本机访问，写成 \"0.0.0.0:主机端口:容器端口\" 则对外公开"
             ssh_credential:
               invalid_key: "SSH 私钥：%{reason}"
             kamal_hooks:
@@ -368,6 +369,10 @@ zh-CN:
       deploy_new: 发布新版本
     actions_panel:
       parse_error: 配置无法解析，操作已禁用。
+      unbound_ports:
+        title: "deploy.yml 里有端口没写绑定地址，Kamal 2.13 起会拒绝执行，下面的操作都会失败。"
+        item: "accessory %{accessory}：端口 \"%{port}\""
+        fix: "写成 \"127.0.0.1:主机端口:容器端口\" 只允许本机访问，写成 \"0.0.0.0:主机端口:容器端口\" 则对外公开（原来没写地址时就是对外公开）。正在运行的容器不受影响，重建该 accessory 后才会按新地址绑定。"
       audited: 这些操作会改变线上状态，全部记入审计。
       no_permission: 你能查看这些信息，但没有操作这个应用的权限，按钮不可用。
       scope: 影响：%{hosts} 上的 %{roles}。
