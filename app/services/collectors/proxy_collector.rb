@@ -141,8 +141,10 @@ module Collectors
         entry[:name] ? JSON.generate({ entry[:name] => entry[:value] }) : JSON.generate(entry[:value])
       end
 
+      # Every row carries every column: insert_all! wants the same keys in each.
       def base_row(host)
-        { managed_app_id: managed_app.id, host: host, reachable: true,
+        { managed_app_id: managed_app.id, host: host, reachable: true, error: nil,
+          service_name: nil, target: nil, state: nil, raw: nil,
           observed_at: observed_at, created_at: observed_at }
       end
 
