@@ -499,6 +499,10 @@ en:
       observation: Observation
       not_received: not received
       unverified: Not verified
+    outdated_proxies:
+      title: "These hosts run a kamal-proxy older than %{minimum}, which the current Kamal requires, so a deploy will be refused now:"
+      fix: "An admin has to run \"Rebuild and upgrade proxy\" under Proxy on the Actions tab first; requests to every app on each host are interrupted for a moment. If proxy.run.version in deploy.yml names an old version, change that first."
+      link: "Upgrade the proxy"
     deploy_reporting:
       title: Deploy reporting
       intro_html: 'Optional: put two curl calls in your own project''s <code>.kamal/hooks/</code> and the panel can show who deployed which version and when, and warn you when the report and the actual observations disagree. Skipping it does not affect anything else. A panel that is down or slow will not hold up your deploys either — the scripts carry a 5-second timeout and fail open.'

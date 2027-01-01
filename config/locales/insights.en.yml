@@ -29,6 +29,7 @@ en:
       config_broken: "%{app}: deploy.yml can't be parsed, so the panel can't see or act on it"
       no_ssh_key: "%{app} has no SSH key: no actions, metrics, logs or backups"
       backup_failed: "Backups of %{accessory} (%{app}) are failing"
+      proxy_too_old: "kamal-proxy on %{host} is %{version}, older than the %{minimum} Kamal requires: deploys are refused until it is upgraded"
       backup_overdue: "Backups of %{accessory} (%{app}) haven't succeeded for over two periods"
       cert_expiring: "The certificate of %{host} expires in %{days} days"
       backup_destination_failing: "Backup storage %{name} failed its last check"

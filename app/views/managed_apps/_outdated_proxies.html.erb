@@ -1,0 +1,17 @@
+<%# Said before someone presses deploy: Kamal refuses to deploy behind a kamal-proxy older than its minimum.
+    locals: managed_app, link (whether to link to the reboot button, false right next to it) %>
+<% outdated = ManagedAppStatus.new(managed_app).outdated_proxies %>
+<% if outdated.any? %>
+  <div class="callout callout-warn outdated-proxies">
+    <strong><%= t("managed_apps.outdated_proxies.title", minimum: outdated.first[:minimum]) %></strong>
+    <ul>
+      <% outdated.each do |proxy| %>
+        <li class="mono"><%= proxy[:host] %> · <%= proxy[:version] %></li>
+      <% end %>
+    </ul>
+    <%= t("managed_apps.outdated_proxies.fix") %>
+    <% if link %>
+      <%= link_to t("managed_apps.outdated_proxies.link"), managed_app_path(managed_app, tab: "actions", anchor: "action-group-proxy") %>
+    <% end %>
+  </div>
+<% end %>

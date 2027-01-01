@@ -120,6 +120,8 @@ begin
     },
     app_hosts: config.app_hosts,
     primary_host: config.primary_host,
+    # The oldest kamal-proxy this Kamal will deploy behind (Kamal::Cli::Proxy#boot refuses older).
+    minimum_proxy_version: Kamal::Configuration::Proxy::Run::MINIMUM_VERSION,
     registry_server: config.registry.server,
     # image is the repository path inside the registry ("org/app"); repository prefixes the
     # registry server ("ghcr.io/org/app"). Both are plain strings computed from the config alone.

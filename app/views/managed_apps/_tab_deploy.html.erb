@@ -17,6 +17,8 @@
       <p class="callout callout-warn"><%= t(".no_key") %></p>
     <% end %>
 
+    <%= render "managed_apps/outdated_proxies", managed_app: managed_app, link: true %>
+
     <%= render "app_deploys/approvals", managed_app: managed_app %>
     <%= render "app_deploys/promotion", managed_app: managed_app %>
 

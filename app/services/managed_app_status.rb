@@ -155,12 +155,32 @@ class ManagedAppStatus
     end
   end
 
+  # Hosts whose kamal-proxy is older than this Kamal deploys behind, so the next deploy is refused:
+  # [{ host:, version:, minimum: }]. Hosts where the version isn't known are left out.
+  def outdated_proxies
+    config = managed_app.parsed_config
+    minimum = config.minimum_proxy_version or return []
+
+    config.proxy_hosts.filter_map do |host|
+      next unless CollectionSettings.current.for_host(host).proxy
+
+      version = proxy_targets_by_host[host]&.filter_map(&:proxy_version)&.first
+      { host:, version:, minimum: } if version && older?(version, minimum)
+    end
+  end
+
   def stale?(threshold: self.class.stale_threshold)
     any_configured_host_unobserved? || observed_at.nil? || observed_at < threshold.ago
   end
 
   private
     attr_reader :managed_app
+
+    def older?(version, minimum)
+      Gem::Version.new(version.delete_prefix("v")) < Gem::Version.new(minimum.delete_prefix("v"))
+    rescue ArgumentError # a custom tag that only looks like a version
+      false
+    end
 
     def observed_rows
       observations.map do |observation|
