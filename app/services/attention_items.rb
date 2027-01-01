@@ -87,7 +87,13 @@ class AttentionItems
         []
       end
 
-      outdated.uniq { |proxy| proxy[:host] }.map do |proxy|
+      outdated.uniq { |proxy| proxy[:host] }.filter_map do |proxy|
+        # After a reboot only the app it was run from is collected at once; the others still hold the
+        # old version until their next round.
+        newest = ProxyTarget.where(managed_app: apps, host: proxy[:host]).where.not(proxy_version: nil)
+                            .order(observed_at: :desc).pick(:proxy_version)
+        next if newest != proxy[:version]
+
         item("proxy_too_old:#{proxy[:host]}:#{proxy[:minimum]}", :warning, "proxy_too_old", nil,
              routes.managed_app_path(proxy[:app], tab: "actions", anchor: "action-group-proxy"),
              **proxy.slice(:host, :version, :minimum))

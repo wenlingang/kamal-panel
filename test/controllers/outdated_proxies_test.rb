@@ -56,5 +56,9 @@ class OutdatedProxiesTest < ActionDispatch::IntegrationTest
     items = AttentionItems.new(users(:two)).items.select { |item| item.message_key == "proxy_too_old" }
     assert_equal [ "proxy_too_old:10.0.0.1:#{@minimum}" ], items.map(&:key)
     assert_includes items.first.message, "v0.8.7"
+
+    # Upgraded from the other app: this one's row is merely old.
+    ProxyTarget.create!(managed_app: other, host: "10.0.0.1", reachable: true, proxy_version: @minimum, observed_at: 1.second.from_now)
+    assert_empty AttentionItems.new(users(:two)).items.select { |item| item.message_key == "proxy_too_old" }
   end
 end

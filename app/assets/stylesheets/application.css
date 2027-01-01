@@ -1911,6 +1911,10 @@ td > .badge {
   padding-left: 1.2em;
 }
 
+.outdated-proxies {
+  margin-top: var(--space-md);
+}
+
 .outdated-proxies ul {
   margin: var(--space-xs) 0;
   padding-left: 1.2em;
